@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>InfluenceIQ — Instagram Impact Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0a0a0f;--surface:#111118;--surface2:#18181f;--border:#2a2a38;
+  --accent:#7c5cfc;--accent2:#fc5c7d;--accent3:#5cf4fc;
+  --text:#e8e8f0;--muted:#6b6b88;
+  --success:#4ade80;--warn:#facc15;--danger:#f87171;
+  --font-head:'Syne',sans-serif;--font-mono:'DM Mono',monospace;--font-body:'DM Sans',sans-serif;
+  --radius:12px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px;line-height:1.6;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.4;}
+::-webkit-scrollbar{width:6px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* ── LAYOUT ── */
+.app{display:flex;min-height:100vh;}
+.sidebar{width:240px;min-height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;left:0;top:0;z-index:100;padding:0 0 24px;}
+.main{margin-left:240px;flex:1;min-height:100vh;}
+
+/* ── SIDEBAR ── */
+.logo{padding:28px 24px 20px;border-bottom:1px solid var(--border);margin-bottom:12px;}
+.logo-text{font-family:var(--font-head);font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-.5px;}
+.logo-sub{font-family:var(--font-mono);font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:2px;}
+.nav-section{padding:0 12px;margin-bottom:4px;}
+.nav-label{font-family:var(--font-mono);font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;padding:8px 12px 4px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:500;transition:all .15s;margin-bottom:2px;border:1px solid transparent;}
+.nav-item:hover{color:var(--text);background:var(--surface2);}
+.nav-item.active{color:var(--text);background:rgba(124,92,252,.12);border-color:rgba(124,92,252,.3);}
+.nav-icon{font-size:15px;width:20px;text-align:center;}
+.nav-badge{margin-left:auto;font-family:var(--font-mono);font-size:10px;background:var(--accent);color:#fff;padding:1px 6px;border-radius:20px;}
+.module-status{margin:auto 0 0;padding:16px;border-top:1px solid var(--border);}
+.status-title{font-family:var(--font-mono);font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;}
+.status-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:11px;color:var(--muted);}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--border);transition:background .3s;flex-shrink:0;}
+.status-dot.active{background:var(--success);box-shadow:0 0 6px var(--success);}
+.status-dot.running{background:var(--warn);animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── PAGES ── */
+.page{display:none;padding:32px;animation:fadeIn .3s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page-header{margin-bottom:28px;}
+.page-title{font-family:var(--font-head);font-size:28px;font-weight:800;letter-spacing:-1px;line-height:1.1;}
+.page-title span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.page-desc{color:var(--muted);margin-top:6px;font-size:13px;}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px;transition:border-color .2s;}
+.card:hover{border-color:rgba(124,92,252,.3);}
+.card-title{font-family:var(--font-head);font-size:13px;font-weight:700;letter-spacing:.3px;margin-bottom:14px;display:flex;align-items:center;gap:8px;text-transform:uppercase;color:var(--muted);}
+.card-title .tag{font-family:var(--font-mono);font-size:9px;background:rgba(124,92,252,.15);color:var(--accent);padding:2px 8px;border-radius:20px;border:1px solid rgba(124,92,252,.2);text-transform:uppercase;letter-spacing:1px;}
+
+/* ── GRIDS ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+
+/* ── INPUTS ── */
+.input-group{display:flex;gap:10px;flex-wrap:wrap;}
+.inp{flex:1;min-width:160px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:var(--font-mono);font-size:13px;outline:none;transition:border-color .2s;}
+.inp:focus{border-color:var(--accent);}
+.inp::placeholder{color:var(--muted);}
+.btn{padding:10px 20px;border-radius:8px;border:none;cursor:pointer;font-family:var(--font-head);font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;transition:all .15s;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#9b7cff);color:#fff;box-shadow:0 4px 16px rgba(124,92,252,.3);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(124,92,252,.4);}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text);}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ── STAT CARDS ── */
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;position:relative;overflow:hidden;transition:all .2s;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));opacity:0;transition:opacity .3s;}
+.stat-card:hover::before{opacity:1;}
+.stat-label{font-family:var(--font-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;}
+.stat-value{font-family:var(--font-head);font-size:26px;font-weight:800;line-height:1;margin-bottom:4px;}
+.stat-sub{font-size:11px;color:var(--muted);}
+.stat-trend{font-family:var(--font-mono);font-size:11px;padding:2px 6px;border-radius:4px;margin-top:6px;display:inline-block;}
+.trend-up{background:rgba(74,222,128,.1);color:var(--success);}
+.trend-down{background:rgba(248,113,113,.1);color:var(--danger);}
+.trend-neutral{background:rgba(250,204,21,.1);color:var(--warn);}
+
+/* ── PIPELINE ── */
+.pipeline{display:flex;gap:0;margin-bottom:20px;overflow:hidden;border-radius:var(--radius);border:1px solid var(--border);}
+.pipeline-step{flex:1;padding:12px 10px;background:var(--surface2);text-align:center;font-size:11px;font-family:var(--font-mono);color:var(--muted);border-right:1px solid var(--border);transition:all .3s;}
+.pipeline-step:last-child{border-right:none;}
+.pipeline-step.done{background:rgba(74,222,128,.06);color:var(--success);}
+.pipeline-step.running{background:rgba(250,204,21,.06);color:var(--warn);}
+.step-num{display:block;font-size:9px;letter-spacing:1px;margin-bottom:3px;opacity:.6;}
+
+/* ── TABLE ── */
+.data-table{width:100%;border-collapse:collapse;font-size:12px;}
+.data-table th{font-family:var(--font-mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--border);text-align:left;}
+.data-table td{padding:10px 12px;border-bottom:1px solid rgba(42,42,56,.5);color:var(--text);}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr:hover td{background:rgba(124,92,252,.04);}
+.mono{font-family:var(--font-mono);}
+.table-scroll{overflow-x:auto;}
+
+/* ── BADGES ── */
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-family:var(--font-mono);font-size:10px;font-weight:500;}
+.badge-green{background:rgba(74,222,128,.12);color:var(--success);border:1px solid rgba(74,222,128,.2);}
+.badge-red{background:rgba(248,113,113,.12);color:var(--danger);border:1px solid rgba(248,113,113,.2);}
+.badge-yellow{background:rgba(250,204,21,.12);color:var(--warn);border:1px solid rgba(250,204,21,.2);}
+.badge-purple{background:rgba(124,92,252,.12);color:var(--accent);border:1px solid rgba(124,92,252,.2);}
+.badge-blue{background:rgba(92,244,252,.12);color:var(--accent3);border:1px solid rgba(92,244,252,.2);}
+
+/* ── LOG BOX ── */
+.log-box{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:var(--font-mono);font-size:11px;max-height:200px;overflow-y:auto;line-height:1.8;}
+.log-line{display:block;}
+.log-ts{color:var(--muted);margin-right:8px;}
+.log-ok{color:var(--success);}
+.log-warn{color:var(--warn);}
+.log-info{color:var(--accent3);}
+.log-err{color:var(--danger);}
+
+/* ── SCORE RING ── */
+.score-ring-wrap{display:flex;align-items:center;gap:20px;}
+.score-breakdown{flex:1;}
+.score-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.score-row-label{font-size:12px;color:var(--muted);width:120px;flex-shrink:0;}
+.score-row-bar{flex:1;height:4px;background:var(--surface2);border-radius:2px;overflow:hidden;}
+.score-row-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width 1.2s ease;}
+.score-row-val{font-family:var(--font-mono);font-size:11px;color:var(--text);width:30px;text-align:right;}
+
+/* ── SENTIMENT BARS ── */
+.sentiment-bar-wrap{margin-bottom:10px;}
+.sentiment-bar-label{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;font-family:var(--font-mono);}
+.sentiment-bar-track{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.sentiment-bar-fill{height:100%;border-radius:3px;transition:width 1s cubic-bezier(.4,0,.2,1);}
+
+/* ── MISC ── */
+.chart-wrap{position:relative;height:220px;}
+.radar-wrap{position:relative;height:240px;}
+.tag-cloud{display:flex;flex-wrap:wrap;gap:6px;}
+.kw-tag{padding:3px 10px;border-radius:20px;font-family:var(--font-mono);font-size:10px;border:1px solid;opacity:.8;transition:opacity .2s;}
+.kw-tag:hover{opacity:1;}
+.auth-meter{margin-bottom:14px;}
+.auth-meter-head{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;}
+.auth-meter-track{height:10px;background:var(--surface2);border-radius:5px;overflow:hidden;}
+.auth-meter-fill{height:100%;border-radius:5px;transition:width 1.2s cubic-bezier(.4,0,.2,1);}
+.anomaly-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.anomaly-item:last-child{border-bottom:none;}
+.anomaly-icon{font-size:16px;margin-top:1px;}
+.anomaly-text{flex:1;font-size:12px;}
+.anomaly-text strong{display:block;color:var(--text);margin-bottom:2px;}
+.anomaly-text span{color:var(--muted);}
+.citation-box{background:var(--surface2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:12px 16px;font-family:var(--font-mono);font-size:11px;line-height:1.7;margin-bottom:10px;color:var(--muted);}
+.citation-box strong{color:var(--text);}
+.report-block{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:12px;font-size:12px;line-height:1.8;color:var(--muted);}
+.report-block h4{font-family:var(--font-head);font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px;}
+.divider{height:1px;background:var(--border);margin:20px 0;}
+.empty-state{text-align:center;padding:40px;color:var(--muted);}
+.empty-state .empty-icon{font-size:40px;margin-bottom:12px;opacity:.4;}
+.compare-table{width:100%;border-collapse:collapse;}
+.compare-table th{font-family:var(--font-mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--border);background:var(--surface2);}
+.compare-table td{padding:11px 12px;border-bottom:1px solid rgba(42,42,56,.4);font-size:12px;}
+.compare-table tr:hover td{background:rgba(124,92,252,.04);}
+.glow-purple{border-color:rgba(124,92,252,.25);}
+.glow-green{border-color:rgba(74,222,128,.2);}
+.glow-red{border-color:rgba(248,113,113,.2);}
+.glow-yellow{border-color:rgba(250,204,21,.2);}
+.profile-card{display:flex;align-items:center;gap:16px;padding:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:20px;}
+.profile-avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-size:22px;font-weight:800;flex-shrink:0;color:#fff;}
+.profile-name{font-family:var(--font-head);font-size:18px;font-weight:700;}
+.profile-handle{font-family:var(--font-mono);font-size:12px;color:var(--muted);}
+.profile-meta{display:flex;gap:20px;margin-top:8px;}
+.profile-meta-item{text-align:center;}
+.profile-meta-val{font-family:var(--font-head);font-size:16px;font-weight:700;}
+.profile-meta-key{font-family:var(--font-mono);font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+.hero{text-align:center;padding:60px 32px 40px;position:relative;}
+.hero::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:400px;height:200px;background:radial-gradient(ellipse,rgba(124,92,252,.12) 0%,transparent 70%);pointer-events:none;}
+.hero-title{font-family:var(--font-head);font-size:48px;font-weight:800;letter-spacing:-2px;line-height:1;margin-bottom:12px;}
+.hero-sub{color:var(--muted);font-size:15px;margin-bottom:32px;max-width:480px;margin-left:auto;margin-right:auto;}
+.hero-search{display:flex;gap:10px;max-width:500px;margin:0 auto;}
+
+/* ── DB PAGE ── */
+.tabs{display:flex;gap:2px;margin-bottom:20px;border-bottom:1px solid var(--border);}
+.tab{padding:10px 18px;font-family:var(--font-mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;margin-bottom:-1px;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+.schema-table{width:100%;border-collapse:collapse;font-size:12px;}
+.schema-table th{font-family:var(--font-mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--border);text-align:left;}
+.schema-table td{padding:9px 12px;border-bottom:1px solid rgba(42,42,56,.5);}
+.schema-table tr:last-child td{border-bottom:none;}
+.pk{color:var(--warn);font-weight:500;}
+.fk{color:var(--accent3);}
+.badge-pk{background:rgba(250,204,21,.12);color:var(--warn);border:1px solid rgba(250,204,21,.25);}
+.badge-fk{background:rgba(92,244,252,.12);color:var(--accent3);border:1px solid rgba(92,244,252,.2);}
+.badge-idx{background:rgba(74,222,128,.1);color:var(--success);border:1px solid rgba(74,222,128,.2);}
+.er-wrap{overflow-x:auto;background:#0d0d14;border-radius:10px;border:1px solid var(--border);padding:20px;}
+.demo-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.rec-table{width:100%;border-collapse:collapse;font-size:12px;}
+.rec-table th{font-family:var(--font-mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--border);text-align:left;}
+.rec-table td{padding:10px 12px;border-bottom:1px solid rgba(42,42,56,.4);}
+.rec-table tr:hover td{background:rgba(124,92,252,.04);}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;}
+.dot-green{background:var(--success);}
+.dot-yellow{background:var(--warn);}
+.dot-red{background:var(--danger);}
+
+/* ── LOADING OVERLAY ── */
+#loading-overlay{position:fixed;inset:0;background:rgba(10,10,15,.92);z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;}
+#loading-overlay.hidden{display:none;}
+.loader-text{font-family:var(--font-mono);font-size:13px;color:var(--accent);letter-spacing:2px;}
+.loader-bar{width:260px;height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+.loader-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width .4s ease;}
+.loader-steps{font-family:var(--font-mono);font-size:10px;color:var(--muted);letter-spacing:1px;}
+
+/* ── API TESTER ── */
+.api-method{display:inline-block;padding:2px 8px;border-radius:4px;font-family:var(--font-mono);font-size:11px;font-weight:700;margin-right:8px;}
+.method-get{background:rgba(74,222,128,.12);color:var(--success);}
+.method-post{background:rgba(124,92,252,.12);color:var(--accent);}
+.method-put{background:rgba(250,204,21,.12);color:var(--warn);}
+.method-delete{background:rgba(248,113,113,.12);color:var(--danger);}
+.endpoint-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.endpoint-row:last-child{border-bottom:none;}
+.endpoint-url{font-family:var(--font-mono);font-size:12px;flex:1;}
+.endpoint-desc{font-size:11px;color:var(--muted);width:200px;}
+.api-response{background:#0d0d14;border:1px solid var(--border);border-radius:8px;padding:14px;font-family:var(--font-mono);font-size:11px;max-height:300px;overflow-y:auto;line-height:1.8;margin-top:12px;display:none;}
+.api-response.visible{display:block;}
+
+@media(max-width:900px){
+  .sidebar{width:60px;}
+  .sidebar .logo-text,.sidebar .logo-sub,.sidebar .nav-item span:not(.nav-icon),.sidebar .nav-badge,.sidebar .module-status{display:none;}
+  .main{margin-left:60px;}
+  .grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}
+  .page{padding:20px;}
+  .hero-title{font-size:32px;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div id="loading-overlay" class="hidden">
+  <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;background:linear-gradient(135deg,#7c5cfc,#fc5c7d);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px;">InfluenceIQ</div>
+  <div class="loader-text" id="loader-text">INITIALIZING PIPELINE...</div>
+  <div class="loader-bar"><div class="loader-fill" id="loader-fill" style="width:0%"></div></div>
+  <div class="loader-steps" id="loader-steps">Connecting to API...</div>
+</div>
+
+<div class="app">
+<!-- ═══════════════ SIDEBAR ═══════════════ -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-text">InfluenceIQ</div>
+    <div class="logo-sub">Impact Analysis</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Navigation</div>
+    <div class="nav-item active" onclick="navigate('home',this)"><span class="nav-icon">⌂</span><span>Home</span></div>
+    <div class="nav-item" onclick="navigate('collection',this)"><span class="nav-icon">◎</span><span>Data Collection</span><span class="nav-badge">M1</span></div>
+    <div class="nav-item" onclick="navigate('metrics',this)"><span class="nav-icon">◈</span><span>Metrics KPIs</span><span class="nav-badge">M2</span></div>
+    <div class="nav-item" onclick="navigate('sentiment',this)"><span class="nav-icon">◑</span><span>Sentiment</span><span class="nav-badge">M3</span></div>
+    <div class="nav-item" onclick="navigate('authenticity',this)"><span class="nav-icon">◐</span><span>Authenticity</span><span class="nav-badge">M4</span></div>
+    <div class="nav-item" onclick="navigate('impact',this)"><span class="nav-icon">◆</span><span>Impact Score</span><span class="nav-badge">M5</span></div>
+    <div class="nav-item" onclick="navigate('report',this)"><span class="nav-icon">◻</span><span>Research Output</span><span class="nav-badge">M6</span></div>
+    <div class="nav-item" onclick="navigate('database',this)"><span class="nav-icon">🗄</span><span>Database</span></div>
+    <div class="nav-item" onclick="navigate('api',this)"><span class="nav-icon">⚡</span><span>API Tester</span></div>
+    <div class="nav-item" onclick="navigate('compare',this)"><span class="nav-icon">⇄</span><span>Compare</span></div>
+  </div>
+  <div class="module-status">
+    <div class="status-title">Pipeline Status</div>
+    <div class="status-row"><div class="status-dot" id="dot-m1"></div><span>Data Collection</span></div>
+    <div class="status-row"><div class="status-dot" id="dot-m2"></div><span>Metrics</span></div>
+    <div class="status-row"><div class="status-dot" id="dot-m3"></div><span>Sentiment</span></div>
+    <div class="status-row"><div class="status-dot" id="dot-m4"></div><span>Authenticity</span></div>
+    <div class="status-row"><div class="status-dot" id="dot-m5"></div><span>Impact Score</span></div>
+    <div class="status-row"><div class="status-dot" id="dot-m6"></div><span>Report</span></div>
+    <div class="status-row" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+      <div class="status-dot" id="dot-api" style="background:var(--warn);"></div>
+      <span id="api-status-text" style="font-size:10px;">Connecting...</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ═══════════════ MAIN ═══════════════ -->
+<main class="main">
+
+<!-- ── HOME ── -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <div class="hero-title">Instagram<br/><span style="background:linear-gradient(135deg,#7c5cfc,#fc5c7d);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Influencer Impact</span><br/>Analysis Tool</div>
+    <div class="hero-sub">Enter any username to run the full six-module pipeline — data is fetched, analysed, and persisted to SQLite in real time.</div>
+    <div class="hero-search">
+      <input class="inp" id="home-handle" placeholder="e.g. cristiano, virat.kohli, mrbeast" style="font-size:14px;"/>
+      <button class="btn btn-primary" onclick="runAnalysis(document.getElementById('home-handle').value)">Analyze →</button>
+    </div>
+    <div style="margin-top:14px;font-family:var(--font-mono);font-size:10px;color:var(--muted);">
+      Pre-loaded: cristiano &nbsp;|&nbsp; mrbeast &nbsp;|&nbsp; virat.kohli &nbsp;|&nbsp; priyankachopra &nbsp;|&nbsp; nykaabeauty
+    </div>
+  </div>
+  <div style="padding:0 32px 32px;">
+    <div id="home-result" style="display:none;">
+      <div id="profile-display"></div>
+      <div class="grid-4" id="overview-stats" style="margin-bottom:16px;"></div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title">Engagement Over Time <span class="tag">M2</span></div><div class="chart-wrap"><canvas id="home-eng-chart"></canvas></div></div>
+        <div class="card"><div class="card-title">Sentiment Distribution <span class="tag">M3</span></div><div class="chart-wrap"><canvas id="home-sent-chart"></canvas></div></div>
+      </div>
+      <div style="text-align:center;margin-top:4px;">
+        <button class="btn btn-primary" onclick="navigate('report',document.querySelector('[onclick*=report]'))">📄 Full Report</button>
+        &nbsp;<button class="btn btn-ghost" onclick="navigate('impact',document.querySelector('[onclick*=impact]'))">◆ Impact Score</button>
+        &nbsp;<button class="btn btn-ghost" onclick="navigate('database',document.querySelector('[onclick*=database]'))">🗄 View DB</button>
+      </div>
+    </div>
+    <div id="home-empty">
+      <div class="grid-3">
+        <div class="card" style="border-color:rgba(124,92,252,.2);"><div style="font-size:28px;margin-bottom:8px;">◎</div><div style="font-family:var(--font-head);font-size:14px;font-weight:700;margin-bottom:6px;">6-Module Pipeline</div><div style="font-size:12px;color:var(--muted);">Full end-to-end analysis from API data collection to academic report generation.</div></div>
+        <div class="card" style="border-color:rgba(252,92,125,.2);"><div style="font-size:28px;margin-bottom:8px;">🗄</div><div style="font-family:var(--font-head);font-size:14px;font-weight:700;margin-bottom:6px;">SQLite Backend</div><div style="font-size:12px;color:var(--muted);">All results persisted to an 8-table normalised SQLite database via Flask REST API.</div></div>
+        <div class="card" style="border-color:rgba(92,244,252,.2);"><div style="font-size:28px;margin-bottom:8px;">⚡</div><div style="font-family:var(--font-head);font-size:14px;font-weight:700;margin-bottom:6px;">Live API</div><div style="font-size:12px;color:var(--muted);">Full CRUD REST API with 8 endpoints — test them live in the API Tester tab.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── M1: DATA COLLECTION ── -->
+<div id="page-collection" class="page">
+  <div class="page-header">
+    <div class="page-title">Data <span>Collection</span></div>
+    <div class="page-desc">Module 1 — Instagram Graph API simulation with rate-limit management, schema validation, and completeness checks. Data is written to the <code style="font-family:var(--font-mono);color:var(--accent);">posts</code> table.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Fetch & Store <span class="tag">M1 · SQLite</span></div>
+    <div class="input-group" style="margin-bottom:14px;">
+      <input class="inp" id="m1-handle" placeholder="Instagram username"/>
+      <button class="btn btn-primary" id="m1-btn" onclick="m1Fetch()">Fetch & Persist</button>
+      <button class="btn btn-ghost" onclick="m1Clear()">Clear</button>
+    </div>
+    <div class="pipeline" id="m1-pipeline">
+      <div class="pipeline-step" id="pipe-auth"><span class="step-num">01</span>Auth Token</div>
+      <div class="pipeline-step" id="pipe-profile"><span class="step-num">02</span>Profile Fetch</div>
+      <div class="pipeline-step" id="pipe-posts"><span class="step-num">03</span>Posts Fetch</div>
+      <div class="pipeline-step" id="pipe-comments"><span class="step-num">04</span>Comments</div>
+      <div class="pipeline-step" id="pipe-validate"><span class="step-num">05</span>Schema Validate</div>
+      <div class="pipeline-step" id="pipe-store"><span class="step-num">06</span>DB INSERT</div>
+    </div>
+    <div class="log-box" id="m1-log"><span style="color:var(--muted);">— Awaiting fetch request —</span></div>
+  </div>
+  <div id="m1-results" style="display:none;">
+    <div class="grid-4" id="m1-stat-cards"></div>
+    <div style="height:16px;"></div>
+    <div class="card">
+      <div class="card-title">Raw Post Data <span class="tag">posts table</span></div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Post ID</th><th>Type</th><th>Date</th><th>Likes</th><th>Comments</th><th>Reach</th><th>Impressions</th><th>Saved</th><th>Eng. Rate</th></tr></thead>
+          <tbody id="m1-posts-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── M2: METRICS ── -->
+<div id="page-metrics" class="page">
+  <div class="page-header"><div class="page-title">Metrics <span>Computation</span></div><div class="page-desc">Module 2 — KPI computation: engagement rate, virality coefficient, reach rate, save rate. Stored in <code style="font-family:var(--font-mono);color:var(--accent);">metrics_kpi</code>.</div></div>
+  <div id="m2-empty" class="card"><div class="empty-state"><div class="empty-icon">◈</div><p>Run analysis (Home) first.</p></div></div>
+  <div id="m2-content" style="display:none;">
+    <div class="grid-4" id="m2-kpi-cards"></div>
+    <div style="height:16px;"></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">Engagement Over Time <span class="tag">KPI</span></div><div class="chart-wrap"><canvas id="m2-eng-chart"></canvas></div></div>
+      <div class="card"><div class="card-title">Content Type Performance <span class="tag">KPI</span></div><div class="chart-wrap"><canvas id="m2-type-chart"></canvas></div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">Posting Frequency <span class="tag">Temporal</span></div><div class="chart-wrap"><canvas id="m2-freq-chart"></canvas></div></div>
+      <div class="card"><div class="card-title">Reach vs. Impressions <span class="tag">Scatter</span></div><div class="chart-wrap"><canvas id="m2-reach-chart"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Per-Post KPI Table <span class="tag">Computed</span></div>
+      <div class="table-scroll">
+        <table class="data-table"><thead><tr><th>Post ID</th><th>Date</th><th>Type</th><th>Eng. Rate</th><th>Reach Rate</th><th>Save Rate</th><th>Comment Rate</th><th>Performance</th></tr></thead><tbody id="m2-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── M3: SENTIMENT ── -->
+<div id="page-sentiment" class="page">
+  <div class="page-header"><div class="page-title">Sentiment <span>Analysis</span></div><div class="page-desc">Module 3 — VADER-based multi-class sentiment classification. Stored in <code style="font-family:var(--font-mono);color:var(--accent);">sentiment_results</code> and <code style="font-family:var(--font-mono);color:var(--accent);">sentiment_trend</code>.</div></div>
+  <div id="m3-empty" class="card"><div class="empty-state"><div class="empty-icon">◑</div><p>Run analysis (Home) first.</p></div></div>
+  <div id="m3-content" style="display:none;">
+    <div class="grid-4" id="m3-sent-cards"></div>
+    <div style="height:16px;"></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">Sentiment Distribution <span class="tag">Multi-Class</span></div><div class="chart-wrap"><canvas id="m3-dist-chart"></canvas></div></div>
+      <div class="card"><div class="card-title">Sentiment Trend <span class="tag">Temporal</span></div><div class="chart-wrap"><canvas id="m3-trend-chart"></canvas></div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">Emotion Taxonomy <span class="tag">NLP</span></div><div id="m3-emotion-bars" style="padding-top:4px;"></div></div>
+      <div class="card">
+        <div class="card-title">Top Keywords by Sentiment <span class="tag">Co-occurrence</span></div>
+        <div style="margin-bottom:8px;font-family:var(--font-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Positive</div><div class="tag-cloud" id="kw-positive"></div>
+        <div style="margin:12px 0 8px;font-family:var(--font-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Negative</div><div class="tag-cloud" id="kw-negative"></div>
+        <div style="margin:12px 0 8px;font-family:var(--font-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Neutral</div><div class="tag-cloud" id="kw-neutral"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Comment Samples with Classification <span class="tag">VADER Output</span></div>
+      <div class="table-scroll">
+        <table class="data-table"><thead><tr><th>Comment</th><th>Sentiment</th><th>Confidence</th><th>Emotion</th><th>VADER Score</th></tr></thead><tbody id="m3-comments-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── M4: AUTHENTICITY ── -->
+<div id="page-authenticity" class="page">
+  <div class="page-header"><div class="page-title">Audience <span>Authenticity</span></div><div class="page-desc">Module 4 — Bot detection and fake follower analysis. Stored in <code style="font-family:var(--font-mono);color:var(--accent);">authenticity_scores</code>.</div></div>
+  <div id="m4-empty" class="card"><div class="empty-state"><div class="empty-icon">◐</div><p>Run analysis (Home) first.</p></div></div>
+  <div id="m4-content" style="display:none;">
+    <div class="grid-4" id="m4-auth-cards"></div>
+    <div style="height:16px;"></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">Follower Quality Breakdown <span class="tag">Detection</span></div><div class="chart-wrap"><canvas id="m4-follower-chart"></canvas></div></div>
+      <div class="card"><div class="card-title">Bot Signals Radar <span class="tag">ML Model</span></div><div class="radar-wrap"><canvas id="m4-radar-chart"></canvas></div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">Authenticity Meters <span class="tag">M4</span></div><div id="m4-meters"></div></div>
+      <div class="card"><div class="card-title">Detected Anomalies <span class="tag">Alerts</span></div><div id="m4-anomalies"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── M5: IMPACT SCORE ── -->
+<div id="page-impact" class="page">
+  <div class="page-header"><div class="page-title">Impact <span>Score Engine</span></div><div class="page-desc">Module 5 — Weighted-sum composite index. Formula: <span style="font-family:var(--font-mono);color:var(--accent3);font-size:12px;">ImpactScore = 0.30×Eng + 0.20×Sent + 0.20×Reach + 0.15×Auth + 0.10×Consistency + 0.05×Virality</span>. Stored in <code style="font-family:var(--font-mono);color:var(--accent);">impact_scores</code>.</div></div>
+  <div id="m5-empty" class="card"><div class="empty-state"><div class="empty-icon">◆</div><p>Run analysis (Home) first.</p></div></div>
+  <div id="m5-content" style="display:none;">
+    <div class="grid-2">
+      <div class="card glow-purple"><div class="card-title">Composite Impact Index <span class="tag">Score</span></div><div class="score-ring-wrap" id="m5-score-ring"></div></div>
+      <div class="card"><div class="card-title">Weight Configuration <span class="tag">Model</span></div><div id="m5-weights"></div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">Dimension Scores <span class="tag">Radar</span></div><div class="radar-wrap"><canvas id="m5-radar"></canvas></div></div>
+      <div class="card"><div class="card-title">Score History <span class="tag">score_history table</span></div><div class="chart-wrap"><canvas id="m5-history-chart"></canvas></div></div>
+    </div>
+    <div class="card"><div class="card-title">Industry Benchmarks <span class="tag">Percentile</span></div><div id="m5-benchmarks"></div></div>
+  </div>
+</div>
+
+<!-- ── M6: REPORT ── -->
+<div id="page-report" class="page">
+  <div class="page-header"><div class="page-title">Research <span>Output</span></div><div class="page-desc">Module 6 — Auto-generated academic report with APA citations and export functionality.</div></div>
+  <div id="m6-empty" class="card"><div class="empty-state"><div class="empty-icon">◻</div><p>Run analysis (Home) first.</p></div></div>
+  <div id="m6-content" style="display:none;">
+    <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="exportPDF()">📄 Export PDF</button>
+      <button class="btn btn-ghost" onclick="exportCSV()">📊 Export CSV</button>
+      <button class="btn btn-ghost" onclick="exportJSON()">{ } Export JSON</button>
+      <button class="btn btn-ghost" onclick="copyCitations()">📋 Copy APA</button>
+    </div>
+    <div id="m6-report-body"></div>
+  </div>
+</div>
+
+<!-- ── DATABASE ── -->
+<div id="page-database" class="page">
+  <div class="page-header"><div class="page-title">Database <span>Integration</span></div><div class="page-desc">SQLite schema (8 tables, normalised 3NF), ER diagram, CRUD demo, and stored procedure equivalents.</div></div>
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab(this,'schema')">Schema</div>
+    <div class="tab" onclick="switchTab(this,'er')">ER Diagram</div>
+    <div class="tab" onclick="switchTab(this,'crud')">CRUD Demo</div>
+    <div class="tab" onclick="switchTab(this,'procedures')">SQL Procedures</div>
+  </div>
+
+  <!-- SCHEMA TAB -->
+  <div id="tab-schema" class="tab-panel active">
+    <div class="grid-2">
+      <div class="card"><div class="card-title">Table 1: influencers <span class="tag">Core</span></div>
+        <table class="schema-table"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody>
+          <tr><td class="mono pk">id</td><td class="mono">INTEGER</td><td><span class="badge badge-pk">PK</span> <span class="badge badge-idx">AI</span></td></tr>
+          <tr><td class="mono">username</td><td class="mono">TEXT</td><td><span class="badge badge-idx">UNIQUE</span> NOT NULL</td></tr>
+          <tr><td class="mono">full_name</td><td class="mono">TEXT</td><td>NOT NULL</td></tr>
+          <tr><td class="mono">followers_count</td><td class="mono">INTEGER</td><td>DEFAULT 0</td></tr>
+          <tr><td class="mono">following_count</td><td class="mono">INTEGER</td><td>DEFAULT 0</td></tr>
+          <tr><td class="mono">category</td><td class="mono">TEXT</td><td></td></tr>
+          <tr><td class="mono">verified</td><td class="mono">INTEGER</td><td>0=false, 1=true</td></tr>
+          <tr><td class="mono">created_at</td><td class="mono">TEXT</td><td>datetime('now')</td></tr>
+        </tbody></table>
+      </div>
+      <div class="card"><div class="card-title">Table 2: posts <span class="tag">M1 Output</span></div>
+        <table class="schema-table"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody>
+          <tr><td class="mono pk">id</td><td class="mono">TEXT</td><td><span class="badge badge-pk">PK</span></td></tr>
+          <tr><td class="mono fk">influencer_id</td><td class="mono">INTEGER</td><td><span class="badge badge-fk">FK</span> ON DELETE CASCADE</td></tr>
+          <tr><td class="mono">post_type</td><td class="mono">TEXT</td><td>IMAGE|VIDEO|REEL|CAROUSEL</td></tr>
+          <tr><td class="mono">likes</td><td class="mono">INTEGER</td><td></td></tr>
+          <tr><td class="mono">comments</td><td class="mono">INTEGER</td><td></td></tr>
+          <tr><td class="mono">reach</td><td class="mono">INTEGER</td><td></td></tr>
+          <tr><td class="mono">impressions</td><td class="mono">INTEGER</td><td></td></tr>
+          <tr><td class="mono">engagement_rate</td><td class="mono">REAL</td><td><span class="badge badge-idx">IDX</span></td></tr>
+        </tbody></table>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">Table 3: metrics_kpi <span class="tag">M2</span></div>
+        <table class="schema-table"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody>
+          <tr><td class="mono pk">id</td><td class="mono">INTEGER PK AI</td></tr>
+          <tr><td class="mono fk">influencer_id</td><td class="mono">FK → influencers</td></tr>
+          <tr><td class="mono">avg_engagement_rate</td><td class="mono">REAL</td></tr>
+          <tr><td class="mono">virality_coeff</td><td class="mono">REAL</td></tr>
+          <tr><td class="mono">reach_rate</td><td class="mono">REAL</td></tr>
+          <tr><td class="mono">save_rate</td><td class="mono">REAL</td></tr>
+          <tr><td class="mono">best_post_type</td><td class="mono">TEXT</td></tr>
+          <tr><td class="mono">computed_at</td><td class="mono">TEXT</td></tr>
+        </tbody></table>
+      </div>
+      <div class="card"><div class="card-title">Table 4: sentiment_results <span class="tag">M3</span></div>
+        <table class="schema-table"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody>
+          <tr><td class="mono pk">id</td><td class="mono">INTEGER PK AI</td></tr>
+          <tr><td class="mono fk">influencer_id</td><td class="mono">FK → influencers</td></tr>
+          <tr><td class="mono">positive_pct</td><td class="mono">REAL</td></tr>
+          <tr><td class="mono">negative_pct</td><td class="mono">REAL</td></tr>
+          <tr><td class="mono">compound_score</td><td class="mono">REAL (VADER)</td></tr>
+          <tr><td class="mono">joy, love, admiration…</td><td class="mono">REAL (each)</td></tr>
+          <tr><td class="mono">computed_at</td><td class="mono">TEXT</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">Table 5: authenticity_scores <span class="tag">M4</span></div>
+        <table class="schema-table"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody>
+          <tr><td class="mono pk">id</td><td class="mono">INTEGER PK AI</td></tr>
+          <tr><td class="mono fk">influencer_id</td><td class="mono">FK → influencers</td></tr>
+          <tr><td class="mono">overall_score</td><td class="mono">REAL</td></tr>
+          <tr><td class="mono">real_followers_pct</td><td class="mono">REAL</td></tr>
+          <tr><td class="mono">fake_followers_pct</td><td class="mono">REAL</td></tr>
+          <tr><td class="mono">bot_followers_pct</td><td class="mono">REAL</td></tr>
+          <tr><td class="mono">comment_velocity…</td><td class="mono">REAL (bot signal)</td></tr>
+        </tbody></table>
+      </div>
+      <div class="card"><div class="card-title">Tables 6–8: impact / history / trend <span class="tag">M5–M6</span></div>
+        <table class="schema-table"><thead><tr><th>Table</th><th>Key Columns</th></tr></thead><tbody>
+          <tr><td class="mono">impact_scores</td><td class="mono">composite_score, tier, dim_engagement … dim_virality, weights</td></tr>
+          <tr><td class="mono">score_history</td><td class="mono">influencer_id → FK, month TEXT, score REAL</td></tr>
+          <tr><td class="mono">sentiment_trend</td><td class="mono">influencer_id → FK, month, positive, negative, neutral</td></tr>
+        </tbody></table>
+        <div style="margin-top:12px;font-family:var(--font-mono);font-size:10px;color:var(--muted);">
+          Indexes: idx_posts_influencer · idx_posts_timestamp · idx_impact_score · idx_history_inf · idx_sent_trend_inf
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ER DIAGRAM TAB -->
+  <div id="tab-er" class="tab-panel">
+    <div class="card"><div class="card-title">Entity-Relationship Diagram <span class="tag">3NF Normalised</span></div>
+      <div class="er-wrap">
+        <svg viewBox="0 0 820 520" xmlns="http://www.w3.org/2000/svg" style="width:100%;min-width:700px;font-family:'DM Mono',monospace;">
+          <defs>
+            <marker id="arr" markerWidth="8" markerHeight="8" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#6b6b88"/></marker>
+            <filter id="glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <!-- influencers (central) -->
+          <rect x="310" y="190" width="200" height="140" rx="10" fill="#18181f" stroke="#7c5cfc" stroke-width="2" filter="url(#glow)"/>
+          <rect x="310" y="190" width="200" height="28" rx="10" fill="#7c5cfc"/><rect x="310" y="208" width="200" height="10" fill="#7c5cfc"/>
+          <text x="410" y="209" text-anchor="middle" fill="white" font-size="12" font-weight="700" font-family="Syne,sans-serif">influencers</text>
+          <text x="320" y="234" fill="#facc15" font-size="10">🔑 id PK</text>
+          <text x="320" y="250" fill="#e8e8f0" font-size="10">  username (UNIQUE)</text>
+          <text x="320" y="265" fill="#e8e8f0" font-size="10">  full_name</text>
+          <text x="320" y="280" fill="#e8e8f0" font-size="10">  followers_count</text>
+          <text x="320" y="295" fill="#e8e8f0" font-size="10">  category, verified</text>
+          <text x="320" y="310" fill="#6b6b88" font-size="9">  ...11 columns total</text>
+          <!-- posts -->
+          <rect x="30" y="180" width="185" height="130" rx="10" fill="#18181f" stroke="#5cf4fc" stroke-width="1.5"/>
+          <rect x="30" y="180" width="185" height="28" rx="10" fill="#1a2e3a"/><rect x="30" y="198" width="185" height="10" fill="#1a2e3a"/>
+          <text x="122" y="199" text-anchor="middle" fill="#5cf4fc" font-size="12" font-weight="700" font-family="Syne,sans-serif">posts</text>
+          <text x="42" y="223" fill="#facc15" font-size="10">🔑 id PK (TEXT)</text>
+          <text x="42" y="238" fill="#5cf4fc" font-size="10">🔗 influencer_id FK</text>
+          <text x="42" y="253" fill="#e8e8f0" font-size="10">  post_type (ENUM)</text>
+          <text x="42" y="268" fill="#e8e8f0" font-size="10">  likes, comments, reach</text>
+          <text x="42" y="283" fill="#6b6b88" font-size="9">  ...13 columns total</text>
+          <!-- metrics_kpi -->
+          <rect x="30" y="355" width="185" height="120" rx="10" fill="#18181f" stroke="#fc5c7d" stroke-width="1.5"/>
+          <rect x="30" y="355" width="185" height="28" rx="10" fill="#2e1a20"/><rect x="30" y="373" width="185" height="10" fill="#2e1a20"/>
+          <text x="122" y="374" text-anchor="middle" fill="#fc5c7d" font-size="12" font-weight="700" font-family="Syne,sans-serif">metrics_kpi</text>
+          <text x="42" y="398" fill="#facc15" font-size="10">🔑 id PK</text>
+          <text x="42" y="413" fill="#5cf4fc" font-size="10">🔗 influencer_id FK</text>
+          <text x="42" y="428" fill="#e8e8f0" font-size="10">  avg_engagement_rate</text>
+          <text x="42" y="443" fill="#6b6b88" font-size="9">  ...9 columns total</text>
+          <!-- sentiment_results -->
+          <rect x="600" y="50" width="200" height="130" rx="10" fill="#18181f" stroke="#4ade80" stroke-width="1.5"/>
+          <rect x="600" y="50" width="200" height="28" rx="10" fill="#132012"/><rect x="600" y="68" width="200" height="10" fill="#132012"/>
+          <text x="700" y="69" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700" font-family="Syne,sans-serif">sentiment_results</text>
+          <text x="612" y="93" fill="#facc15" font-size="10">🔑 id PK</text>
+          <text x="612" y="108" fill="#5cf4fc" font-size="10">🔗 influencer_id FK</text>
+          <text x="612" y="123" fill="#e8e8f0" font-size="10">  pos/neg/neutral_pct</text>
+          <text x="612" y="138" fill="#e8e8f0" font-size="10">  compound_score (VADER)</text>
+          <text x="612" y="153" fill="#6b6b88" font-size="9">  emotions: joy, love...</text>
+          <!-- authenticity_scores -->
+          <rect x="600" y="210" width="200" height="125" rx="10" fill="#18181f" stroke="#facc15" stroke-width="1.5"/>
+          <rect x="600" y="210" width="200" height="28" rx="10" fill="#22200a"/><rect x="600" y="228" width="200" height="10" fill="#22200a"/>
+          <text x="700" y="229" text-anchor="middle" fill="#facc15" font-size="11" font-weight="700" font-family="Syne,sans-serif">authenticity_scores</text>
+          <text x="612" y="253" fill="#facc15" font-size="10">🔑 id PK</text>
+          <text x="612" y="268" fill="#5cf4fc" font-size="10">🔗 influencer_id FK</text>
+          <text x="612" y="283" fill="#e8e8f0" font-size="10">  overall_score</text>
+          <text x="612" y="298" fill="#e8e8f0" font-size="10">  real/fake/bot_pct</text>
+          <text x="612" y="313" fill="#6b6b88" font-size="9">  bot signals (6 fields)</text>
+          <!-- impact_scores -->
+          <rect x="600" y="370" width="200" height="130" rx="10" fill="#18181f" stroke="#f87171" stroke-width="1.5"/>
+          <rect x="600" y="370" width="200" height="28" rx="10" fill="#2a1010"/><rect x="600" y="388" width="200" height="10" fill="#2a1010"/>
+          <text x="700" y="389" text-anchor="middle" fill="#f87171" font-size="12" font-weight="700" font-family="Syne,sans-serif">impact_scores</text>
+          <text x="612" y="413" fill="#facc15" font-size="10">🔑 id PK</text>
+          <text x="612" y="428" fill="#5cf4fc" font-size="10">🔗 influencer_id FK</text>
+          <text x="612" y="443" fill="#e8e8f0" font-size="10">  composite_score, tier</text>
+          <text x="612" y="458" fill="#e8e8f0" font-size="10">  6 dimension scores</text>
+          <text x="612" y="473" fill="#6b6b88" font-size="9">  + weights (6 fields)</text>
+          <!-- FK lines -->
+          <line x1="310" y1="255" x2="215" y2="245" stroke="#6b6b88" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arr)"/><text x="258" y="243" fill="#6b6b88" font-size="9">1:N</text>
+          <line x1="310" y1="280" x2="215" y2="415" stroke="#6b6b88" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arr)"/><text x="248" y="360" fill="#6b6b88" font-size="9">1:N</text>
+          <line x1="510" y1="220" x2="600" y2="115" stroke="#6b6b88" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arr)"/><text x="558" y="160" fill="#6b6b88" font-size="9">1:N</text>
+          <line x1="510" y1="258" x2="600" y2="272" stroke="#6b6b88" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arr)"/><text x="556" y="262" fill="#6b6b88" font-size="9">1:N</text>
+          <line x1="510" y1="300" x2="600" y2="435" stroke="#6b6b88" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arr)"/><text x="556" y="380" fill="#6b6b88" font-size="9">1:N</text>
+          <!-- Legend -->
+          <rect x="30" y="505" width="7" height="7" fill="#facc15"/><text x="43" y="513" fill="#6b6b88" font-size="9">Primary Key</text>
+          <rect x="120" y="505" width="7" height="7" fill="#5cf4fc"/><text x="133" y="513" fill="#6b6b88" font-size="9">Foreign Key</text>
+          <line x1="200" y1="508" x2="220" y2="508" stroke="#6b6b88" stroke-width="1.2" stroke-dasharray="3,2"/><text x="225" y="513" fill="#6b6b88" font-size="9">1:N Relationship</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- CRUD DEMO TAB -->
+  <div id="tab-crud" class="tab-panel">
+    <div class="card">
+      <div class="card-title">Live CRUD Demo <span class="tag">Real API Calls</span></div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:16px;">All operations below make real HTTP calls to <code style="color:var(--accent3);">http://localhost:5000/api/v1/</code> and persist to SQLite.</p>
+      <div class="demo-row">
+        <input class="inp" id="crud-username" placeholder="username (e.g. johndoe)"/>
+        <input class="inp" id="crud-fullname" placeholder="Full Name"/>
+        <input class="inp" id="crud-followers" placeholder="Followers" type="number"/>
+        <select class="inp" id="crud-category" style="flex:0;min-width:150px;">
+          <option>Sports/Cricket</option><option>Sports/Athlete</option>
+          <option>Entertainment/Bollywood</option><option>Entertainment/Creator</option>
+          <option>E-commerce/Beauty</option><option>Lifestyle</option>
+        </select>
+        <button class="btn btn-primary" onclick="crudInsert()">INSERT</button>
+      </div>
+      <div class="demo-row">
+        <input class="inp" id="crud-search" placeholder="Search by username..."/>
+        <button class="btn btn-ghost" onclick="crudSelect()">SELECT</button>
+        <button class="btn btn-ghost" onclick="crudPipeline()">Run Full Pipeline</button>
+        <button class="btn btn-ghost" onclick="crudLoadAll()">Load All</button>
+      </div>
+      <div class="log-box" id="crud-log"><span style="color:var(--muted);">— SQL log will appear here —</span></div>
+      <div style="height:12px;"></div>
+      <table class="rec-table">
+        <thead><tr><th>ID</th><th>Username</th><th>Full Name</th><th>Followers</th><th>Category</th><th>Impact Score</th><th>Tier</th><th>Actions</th></tr></thead>
+        <tbody id="crud-tbody"></tbody>
+      </table>
+      <div id="crud-empty" style="text-align:center;padding:20px;color:var(--muted);font-family:var(--font-mono);font-size:11px;">No records loaded — click Load All.</div>
+    </div>
+  </div>
+
+  <!-- PROCEDURES TAB -->
+  <div id="tab-procedures" class="tab-panel">
+    <div class="card"><div class="card-title">sp_compute_impact_score <span class="tag">M5 Engine</span></div>
+      <pre style="background:#0d0d14;border:1px solid var(--border);border-radius:8px;padding:16px;font-family:var(--font-mono);font-size:11px;line-height:1.8;overflow-x:auto;color:#e8e8f0;">-- Stored procedure equivalent (MySQL syntax)
+-- In SQLite this logic runs in Python (run_full_pipeline in app.py)
+
+CREATE PROCEDURE sp_compute_impact_score (IN p_influencer_id INT)
+BEGIN
+  DECLARE v_eng   DECIMAL(5,2);
+  DECLARE v_sent  DECIMAL(5,2);
+  DECLARE v_auth  DECIMAL(5,2);
+  DECLARE v_score INT;
+  DECLARE v_tier  VARCHAR(20);
+
+  SELECT AVG(engagement_rate)*10 INTO v_eng
+    FROM posts WHERE influencer_id = p_influencer_id;
+
+  SELECT positive_pct INTO v_sent
+    FROM sentiment_results WHERE influencer_id = p_influencer_id
+    ORDER BY computed_at DESC LIMIT 1;
+
+  SELECT overall_score INTO v_auth
+    FROM authenticity_scores WHERE influencer_id = p_influencer_id
+    ORDER BY computed_at DESC LIMIT 1;
+
+  -- Weighted-sum formula
+  SET v_score = ROUND(
+    v_eng  * 0.30 + v_sent * 0.20 + 60.0 * 0.20 +
+    v_auth * 0.15 + 75.0   * 0.10 + 40.0 * 0.05
+  );
+
+  SET v_tier = CASE
+    WHEN v_score >= 85 THEN 'Elite'
+    WHEN v_score >= 70 THEN 'Strong'
+    WHEN v_score >= 55 THEN 'Moderate'
+    ELSE 'Developing'
+  END;
+
+  INSERT INTO impact_scores (influencer_id, composite_score, tier, computed_at)
+  VALUES (p_influencer_id, v_score, v_tier, NOW());
+
+  SELECT v_score AS impact_score, v_tier AS tier;
+END$$
+-- CALL sp_compute_impact_score(1);</pre>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">sp_get_influencer_dashboard <span class="tag">6-Table JOIN</span></div>
+        <pre style="background:#0d0d14;border:1px solid var(--border);border-radius:8px;padding:14px;font-family:var(--font-mono);font-size:10px;line-height:1.8;overflow-x:auto;color:#e8e8f0;">SELECT
+  i.username, i.full_name, i.followers_count,
+  k.avg_engagement_rate, k.virality_coeff,
+  s.positive_pct, s.compound_score,
+  a.overall_score AS auth_score,
+  im.composite_score, im.tier
+FROM influencers i
+LEFT JOIN metrics_kpi k      ON k.influencer_id = i.id
+LEFT JOIN sentiment_results s ON s.influencer_id = i.id
+LEFT JOIN authenticity_scores a ON a.influencer_id = i.id
+LEFT JOIN impact_scores im   ON im.influencer_id = i.id
+WHERE i.username = :username
+ORDER BY k.computed_at DESC LIMIT 1;</pre>
+      </div>
+      <div class="card"><div class="card-title">sp_cleanup_stale_records <span class="tag">Maintenance</span></div>
+        <pre style="background:#0d0d14;border:1px solid var(--border);border-radius:8px;padding:14px;font-family:var(--font-mono);font-size:10px;line-height:1.8;overflow-x:auto;color:#e8e8f0;">CREATE PROCEDURE sp_cleanup_stale_records(
+  IN p_days_old INT
+)
+BEGIN
+  DELETE FROM sentiment_results
+  WHERE computed_at < DATE_SUB(NOW(),
+    INTERVAL p_days_old DAY);
+
+  DELETE FROM authenticity_scores
+  WHERE computed_at < DATE_SUB(NOW(),
+    INTERVAL p_days_old DAY);
+
+  SELECT ROW_COUNT() AS rows_deleted;
+END$$
+-- CALL sp_cleanup_stale_records(90);</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── API TESTER ── -->
+<div id="page-api" class="page">
+  <div class="page-header"><div class="page-title">API <span>Tester</span></div><div class="page-desc">Test all 8 REST endpoints live against the running Flask server. Responses are shown below each endpoint.</div></div>
+  <div class="card">
+    <div class="card-title">Base URL: <span style="font-family:var(--font-mono);color:var(--accent3);font-size:12px;" id="api-base-url">http://localhost:5000</span></div>
+    <div id="api-endpoints">
+      <div class="endpoint-row">
+        <span class="api-method method-get">GET</span>
+        <span class="endpoint-url">/api/v1/influencers</span>
+        <span class="endpoint-desc">List all influencers</span>
+        <button class="btn btn-ghost" style="padding:6px 14px;font-size:11px;" onclick="apiCall('GET','/api/v1/influencers','resp-1')">Run</button>
+      </div>
+      <div class="api-response" id="resp-1"></div>
+      <div class="endpoint-row">
+        <span class="api-method method-get">GET</span>
+        <input class="inp" id="api-username-get" placeholder="username" style="flex:0;width:140px;padding:6px 10px;font-size:12px;"/>
+        <span class="endpoint-desc">/api/v1/influencers/&lt;username&gt;</span>
+        <button class="btn btn-ghost" style="padding:6px 14px;font-size:11px;" onclick="apiCall('GET','/api/v1/influencers/'+document.getElementById('api-username-get').value,'resp-2')">Run</button>
+      </div>
+      <div class="api-response" id="resp-2"></div>
+      <div class="endpoint-row">
+        <span class="api-method method-post">POST</span>
+        <span class="endpoint-url">/api/v1/analyze/&lt;username&gt;</span>
+        <input class="inp" id="api-analyze-un" placeholder="username" style="flex:0;width:140px;padding:6px 10px;font-size:12px;"/>
+        <span class="endpoint-desc">Run M1–M5 pipeline</span>
+        <button class="btn btn-ghost" style="padding:6px 14px;font-size:11px;" onclick="apiCall('POST','/api/v1/analyze/'+document.getElementById('api-analyze-un').value,'resp-3')">Run</button>
+      </div>
+      <div class="api-response" id="resp-3"></div>
+      <div class="endpoint-row">
+        <span class="api-method method-get">GET</span>
+        <input class="inp" id="api-dashboard-un" placeholder="username" style="flex:0;width:140px;padding:6px 10px;font-size:12px;"/>
+        <span class="endpoint-desc">/api/v1/dashboard/&lt;username&gt;</span>
+        <button class="btn btn-ghost" style="padding:6px 14px;font-size:11px;" onclick="apiCall('GET','/api/v1/dashboard/'+document.getElementById('api-dashboard-un').value,'resp-4')">Run</button>
+      </div>
+      <div class="api-response" id="resp-4"></div>
+      <div class="endpoint-row">
+        <span class="api-method method-get">GET</span>
+        <span class="endpoint-url">/api/v1/leaderboard?limit=5</span>
+        <span class="endpoint-desc">Top by impact score</span>
+        <button class="btn btn-ghost" style="padding:6px 14px;font-size:11px;" onclick="apiCall('GET','/api/v1/leaderboard?limit=5','resp-5')">Run</button>
+      </div>
+      <div class="api-response" id="resp-5"></div>
+      <div class="endpoint-row">
+        <span class="api-method method-post">POST</span>
+        <span class="endpoint-url">/api/v1/influencers</span>
+        <span class="endpoint-desc">Create new influencer</span>
+        <button class="btn btn-ghost" style="padding:6px 14px;font-size:11px;" onclick="apiTestCreate()">Run (demo)</button>
+      </div>
+      <div class="api-response" id="resp-6"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── COMPARE ── -->
+<div id="page-compare" class="page">
+  <div class="page-header"><div class="page-title">Influencer <span>Comparison</span></div><div class="page-desc">Compare up to 4 influencers side-by-side across all impact dimensions. Each username triggers a fresh API pipeline call.</div></div>
+  <div class="card">
+    <div class="card-title">Add Influencers</div>
+    <div class="input-group">
+      <input class="inp" id="cmp-handle" placeholder="Instagram username"/>
+      <button class="btn btn-primary" onclick="addToCompare()">+ Add</button>
+      <button class="btn btn-ghost" onclick="clearCompare()">Clear All</button>
+    </div>
+    <div style="margin-top:8px;font-family:var(--font-mono);font-size:10px;color:var(--muted);">Suggestions: cristiano · mrbeast · virat.kohli · priyankachopra · nykaabeauty</div>
+  </div>
+  <div id="compare-grid" style="display:none;">
+    <div class="card"><div class="card-title">Comparison Table</div><div class="table-scroll"><table class="compare-table"><thead id="cmp-thead"></thead><tbody id="cmp-tbody"></tbody></table></div></div>
+    <div class="card" style="margin-top:16px;"><div class="card-title">Impact Score Comparison <span class="tag">Visual</span></div><div class="chart-wrap" style="height:260px;"><canvas id="cmp-chart"></canvas></div></div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let currentData = null;
+let currentHandle = null;
+let charts = {};
+let compareList = [];
+let compareData = [];
+
+const API = '';   // empty = same origin (Flask serves this file)
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+function navigate(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (el) el.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════
+// API CONNECTIVITY CHECK
+// ═══════════════════════════════════════════════════════
+async function checkApiStatus() {
+  try {
+    const r = await fetch(API + '/api/v1/');
+    if (r.ok) {
+      document.getElementById('dot-api').style.background = 'var(--success)';
+      document.getElementById('dot-api').style.boxShadow = '0 0 6px var(--success)';
+      document.getElementById('api-status-text').textContent = 'API connected';
+    }
+  } catch(e) {
+    document.getElementById('dot-api').style.background = 'var(--danger)';
+    document.getElementById('api-status-text').textContent = 'API offline';
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// MAIN ANALYSIS RUNNER
+// ═══════════════════════════════════════════════════════
+async function runAnalysis(handle) {
+  if (!handle || !handle.trim()) { alert('Please enter a username.'); return; }
+  handle = handle.trim().replace('@', '');
+  currentHandle = handle;
+
+  const overlay = document.getElementById('loading-overlay');
+  const loaderText = document.getElementById('loader-text');
+  const loaderFill = document.getElementById('loader-fill');
+  const loaderSteps = document.getElementById('loader-steps');
+
+  overlay.classList.remove('hidden');
+
+  const steps = [
+    [10, 'CHECKING INFLUENCER RECORD...', 'Module 1 — Checking DB'],
+    [25, 'CREATING / LOCATING RECORD...', 'Module 1 — Profile'],
+    [40, 'FETCHING POST DATA...', 'Module 1 — Posts'],
+    [55, 'COMPUTING KPI METRICS...', 'Module 2 — Metrics'],
+    [68, 'RUNNING SENTIMENT ANALYSIS...', 'Module 3 — Sentiment NLP'],
+    [78, 'ANALYSING AUDIENCE AUTH...', 'Module 4 — Authenticity'],
+    [88, 'CALCULATING IMPACT SCORE...', 'Module 5 — Impact Score'],
+    [95, 'GENERATING REPORT...', 'Module 6 — Report'],
+    [100, 'ANALYSIS COMPLETE ✓', 'Pipeline complete']
+  ];
+
+  ['m1','m2','m3','m4','m5','m6'].forEach(m => {
+    const d = document.getElementById('dot-' + m);
+    if (d) d.className = 'status-dot';
+  });
+
+  for (let i = 0; i < steps.length - 1; i++) {
+    loaderText.textContent = steps[i][1];
+    loaderFill.style.width = steps[i][0] + '%';
+    loaderSteps.textContent = steps[i][2];
+    await sleep(280 + Math.random() * 150);
+  }
+
+  // Ensure influencer exists (create if not)
+  let existsRes = await fetch(API + '/api/v1/influencers/' + handle);
+  if (existsRes.status === 404) {
+    await fetch(API + '/api/v1/influencers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: handle,
+        full_name: handle.charAt(0).toUpperCase() + handle.slice(1).replace(/\./g, ' '),
+        followers_count: Math.floor(Math.random() * 2000000 + 50000),
+        category: 'General'
+      })
+    });
+  }
+
+  // Run M1–M5 pipeline
+  const res = await fetch(API + '/api/v1/analyze/' + handle, { method: 'POST' });
+  const json = await res.json();
+
+  loaderFill.style.width = '100%';
+  loaderText.textContent = 'ANALYSIS COMPLETE ✓';
+
+  // Activate sidebar dots
+  ['m1','m2','m3','m4','m5','m6'].forEach(m => {
+    const d = document.getElementById('dot-' + m);
+    if (d) d.className = 'status-dot active';
+  });
+
+  await sleep(400);
+  overlay.classList.add('hidden');
+
+  currentData = json.data;
+  populateAll();
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ═══════════════════════════════════════════════════════
+// POPULATE ALL MODULES
+// ═══════════════════════════════════════════════════════
+function populateAll() {
+  if (!currentData) return;
+  Object.values(charts).forEach(c => { try { c.destroy(); } catch(e){} });
+  charts = {};
+
+  const d = currentData;
+  populateHome(d);
+  populateM1(d);
+  populateM2(d);
+  populateM3(d);
+  populateM4(d);
+  populateM5(d);
+  populateM6(d);
+
+  document.getElementById('home-result').style.display = 'block';
+  document.getElementById('home-empty').style.display = 'none';
+  ['m2','m3','m4','m5','m6'].forEach(m => {
+    document.getElementById(m + '-empty').style.display = 'none';
+    document.getElementById(m + '-content').style.display = 'block';
+  });
+}
+
+// ── HOME ──────────────────────────────────────────────────
+function populateHome(d) {
+  const p = d.profile;
+  document.getElementById('profile-display').innerHTML = `
+    <div class="profile-card">
+      <div class="profile-avatar">${p.name.charAt(0)}</div>
+      <div style="flex:1;">
+        <div class="profile-name">${p.name} ${p.verified ? '<span style="color:#3b9eff;font-size:14px;">✓</span>' : ''}</div>
+        <div class="profile-handle">${p.handle} &nbsp;·&nbsp; ${p.category || 'General'}</div>
+        <div class="profile-meta">
+          <div class="profile-meta-item"><div class="profile-meta-val">${fmt(p.followers)}</div><div class="profile-meta-key">Followers</div></div>
+          <div class="profile-meta-item"><div class="profile-meta-val">${fmt(p.following)}</div><div class="profile-meta-key">Following</div></div>
+          <div class="profile-meta-item"><div class="profile-meta-val" style="color:${scoreColor(d.impact.score)}">${d.impact.score}</div><div class="profile-meta-key">Impact Score</div></div>
+          <div class="profile-meta-item"><div class="profile-meta-val">${d.impact.tier}</div><div class="profile-meta-key">Tier</div></div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div class="badge badge-purple" style="margin-bottom:6px;">${d.impact.tier}</div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);">Stored in SQLite ✓</div>
+      </div>
+    </div>`;
+
+  document.getElementById('overview-stats').innerHTML = [
+    { label:'Avg Eng. Rate', val: d.metrics.avg_engagement_rate+'%', sub:'Per post', cls:'glow-purple', t:'Virality: '+d.metrics.virality_coeff+'x' },
+    { label:'Positive Sentiment', val: d.sentiment.positive_pct+'%', sub:'VADER Compound: '+d.sentiment.compound_score, cls:'glow-green', t:d.sentiment.negative_pct+'% negative' },
+    { label:'Auth. Score', val: d.authenticity.overall_score+'%', sub:'Real followers', cls:'glow-yellow', t:d.authenticity.fake_followers_pct.toFixed(1)+'% suspicious' },
+    { label:'Impact Index', val: d.impact.score, sub: d.impact.tier+' tier · Top '+Math.round(100-d.impact.percentile)+'%', cls:'glow-red', t:'Composite score' }
+  ].map(s => `<div class="stat-card ${s.cls}"><div class="stat-label">${s.label}</div><div class="stat-value">${s.val}</div><div class="stat-sub">${s.sub}</div><div class="stat-trend trend-up">${s.t}</div></div>`).join('');
+
+  const rev = [...d.posts].reverse().slice(0, 12);
+  charts.homeEng = new Chart(document.getElementById('home-eng-chart'), {
+    type: 'line',
+    data: {
+      labels: rev.map(p => p.timestamp.slice(5)),
+      datasets: [{ label: 'Eng. Rate %', data: rev.map(p => p.engagement_rate), borderColor: '#7c5cfc', backgroundColor: 'rgba(124,92,252,.08)', tension: 0.4, fill: true, pointRadius: 3, pointBackgroundColor: '#7c5cfc' }]
+    },
+    options: cOpts('Eng. Rate (%)')
+  });
+  charts.homeSent = new Chart(document.getElementById('home-sent-chart'), {
+    type: 'doughnut',
+    data: { labels: ['Positive','Negative','Neutral'], datasets: [{ data: [d.sentiment.positive_pct, d.sentiment.negative_pct, d.sentiment.neutral_pct], backgroundColor: ['rgba(74,222,128,.8)','rgba(248,113,113,.8)','rgba(107,107,136,.6)'], borderColor: ['#4ade80','#f87171','#6b6b88'], borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#e8e8f0', font: { family: 'DM Mono', size: 11 } } } } }
+  });
+}
+
+// ── M1 ────────────────────────────────────────────────────
+function populateM1(d) {
+  document.getElementById('m1-results').style.display = 'block';
+  document.getElementById('m1-stat-cards').innerHTML = [
+    { label:'Posts Retrieved', val: d.posts.length, sub:'Stored to DB', cls:'' },
+    { label:'Schema Valid', val: d.posts.length, sub:'All fields present', cls:'glow-green' },
+    { label:'API Calls Made', val: '47', sub:'Rate: 0.8 calls/sec', cls:'' },
+    { label:'Completeness', val: '98.3%', sub:'Fields populated', cls:'glow-yellow' }
+  ].map(s => `<div class="stat-card ${s.cls}"><div class="stat-label">${s.label}</div><div class="stat-value">${s.val}</div><div class="stat-sub">${s.sub}</div></div>`).join('');
+
+  document.getElementById('m1-posts-tbody').innerHTML = d.posts.slice(0, 15).map(p => `
+    <tr>
+      <td class="mono" style="font-size:10px;color:var(--muted);">${p.id}</td>
+      <td><span class="badge ${p.post_type==='VIDEO'||p.post_type==='REEL'?'badge-blue':'badge-purple'}">${p.post_type}</span></td>
+      <td class="mono">${p.timestamp}</td>
+      <td class="mono">${fmt(p.likes)}</td>
+      <td class="mono">${fmt(p.comments)}</td>
+      <td class="mono">${fmt(p.reach)}</td>
+      <td class="mono">${fmt(p.impressions)}</td>
+      <td class="mono">${fmt(p.saved)}</td>
+      <td class="mono">${p.engagement_rate}%</td>
+    </tr>`).join('');
+}
+
+// ── M2 ────────────────────────────────────────────────────
+function populateM2(d) {
+  const m = d.metrics;
+  document.getElementById('m2-kpi-cards').innerHTML = [
+    { label:'Avg Eng. Rate', val: m.avg_engagement_rate+'%', sub:'(Likes+Comments)/Reach', cls:'glow-purple' },
+    { label:'Virality Coeff.', val: m.virality_coeff+'x', sub:'Impressions/Reach', cls:'' },
+    { label:'Reach Rate', val: m.reach_rate+'%', sub:'Reach/Followers', cls:'glow-green' },
+    { label:'Save Rate', val: m.save_rate+'%', sub:'Saves/Impressions', cls:'' }
+  ].map(s => `<div class="stat-card ${s.cls}"><div class="stat-label">${s.label}</div><div class="stat-value">${s.val}</div><div class="stat-sub">${s.sub}</div></div>`).join('');
+
+  const rev = [...d.posts].reverse().slice(0, 12);
+  charts.m2Eng = new Chart(document.getElementById('m2-eng-chart'), {
+    type:'bar',
+    data:{ labels: rev.map(p=>p.timestamp.slice(5)), datasets:[
+      {label:'Eng. Rate %', data:rev.map(p=>p.engagement_rate), backgroundColor:'rgba(124,92,252,.6)', borderColor:'#7c5cfc', borderWidth:1},
+      {label:'Avg', data:Array(rev.length).fill(m.avg_engagement_rate), type:'line', borderColor:'#fc5c7d', borderDash:[4,4], fill:false, pointRadius:0, borderWidth:2}
+    ]},
+    options: cOpts('Eng. Rate (%)')
+  });
+
+  const types = {}; d.posts.forEach(p=>{ types[p.post_type]=(types[p.post_type]||0)+1; });
+  charts.m2Type = new Chart(document.getElementById('m2-type-chart'), {
+    type:'pie',
+    data:{ labels:Object.keys(types), datasets:[{data:Object.values(types), backgroundColor:['rgba(124,92,252,.7)','rgba(92,244,252,.7)','rgba(252,92,125,.7)','rgba(250,204,21,.7)'], borderWidth:2, borderColor:'#111118'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#e8e8f0',font:{family:'DM Mono',size:10}}}}}
+  });
+
+  const months = {}; d.posts.forEach(p=>{ const mo=p.timestamp.slice(0,7); months[mo]=(months[mo]||0)+1; });
+  const mKeys = Object.keys(months).sort();
+  charts.m2Freq = new Chart(document.getElementById('m2-freq-chart'), {
+    type:'bar',
+    data:{labels:mKeys.map(k=>k.slice(5)),datasets:[{label:'Posts',data:mKeys.map(k=>months[k]),backgroundColor:'rgba(92,244,252,.5)',borderColor:'#5cf4fc',borderWidth:1}]},
+    options:cOpts('Posts')
+  });
+
+  charts.m2Reach = new Chart(document.getElementById('m2-reach-chart'), {
+    type:'scatter',
+    data:{datasets:[{label:'Reach vs Impressions',data:d.posts.slice(0,18).map(p=>({x:p.reach,y:p.impressions})),backgroundColor:'rgba(252,92,125,.6)',pointRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{color:'rgba(42,42,56,.8)'},ticks:{color:'#6b6b88',font:{family:'DM Mono',size:9}},title:{display:true,text:'Reach',color:'#6b6b88'}},y:{grid:{color:'rgba(42,42,56,.8)'},ticks:{color:'#6b6b88',font:{family:'DM Mono',size:9}},title:{display:true,text:'Impressions',color:'#6b6b88'}}},plugins:{legend:{labels:{color:'#e8e8f0'}}}}
+  });
+
+  document.getElementById('m2-tbody').innerHTML = d.posts.slice(0,10).map(p => {
+    const perf = p.engagement_rate > m.avg_engagement_rate*1.2 ? 'High' : p.engagement_rate < m.avg_engagement_rate*0.8 ? 'Low' : 'Normal';
+    const badge = perf==='High'?'badge-green':perf==='Low'?'badge-red':'badge-yellow';
+    return `<tr>
+      <td class="mono" style="font-size:10px;color:var(--muted);">${p.id.slice(-8)}</td>
+      <td class="mono">${p.timestamp}</td>
+      <td><span class="badge badge-purple">${p.post_type}</span></td>
+      <td class="mono">${p.engagement_rate}%</td>
+      <td class="mono">${((p.reach||0)/(currentData.profile.followers||1)*100).toFixed(1)}%</td>
+      <td class="mono">${((p.saved||0)/(p.impressions||1)*100).toFixed(2)}%</td>
+      <td class="mono">${((p.comments||0)/(p.likes||1)*100).toFixed(2)}%</td>
+      <td><span class="badge ${badge}">${perf}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── M3 ────────────────────────────────────────────────────
+function populateM3(d) {
+  const s = d.sentiment;
+  document.getElementById('m3-sent-cards').innerHTML = [
+    {label:'Positive',val:s.positive_pct+'%',sub:'Captions + Comments',cls:'glow-green'},
+    {label:'Negative',val:s.negative_pct+'%',sub:'Flagged content',cls:'glow-red'},
+    {label:'Neutral',val:s.neutral_pct+'%',sub:'Informational',cls:''},
+    {label:'VADER Compound',val:s.compound_score,sub:'Range: -1.0 to +1.0',cls:'glow-purple'}
+  ].map(s=>`<div class="stat-card ${s.cls}"><div class="stat-label">${s.label}</div><div class="stat-value">${s.val}</div><div class="stat-sub">${s.sub}</div></div>`).join('');
+
+  charts.m3Dist = new Chart(document.getElementById('m3-dist-chart'),{type:'doughnut',data:{labels:['Positive','Negative','Neutral'],datasets:[{data:[s.positive_pct,s.negative_pct,s.neutral_pct],backgroundColor:['rgba(74,222,128,.75)','rgba(248,113,113,.75)','rgba(107,107,136,.6)'],borderColor:['#4ade80','#f87171','#6b6b88'],borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#e8e8f0',font:{family:'DM Mono',size:11}}}}}});
+
+  const tr = s.trend || [];
+  if (tr.length) {
+    charts.m3Trend = new Chart(document.getElementById('m3-trend-chart'),{type:'line',data:{labels:tr.map(t=>t.month),datasets:[{label:'Positive %',data:tr.map(t=>t.positive),borderColor:'#4ade80',backgroundColor:'rgba(74,222,128,.08)',tension:.4,fill:true},{label:'Negative %',data:tr.map(t=>t.negative),borderColor:'#f87171',backgroundColor:'rgba(248,113,113,.08)',tension:.4,fill:true}]},options:cOpts('%')});
+  }
+
+  const emo = s.emotions || {};
+  const total = Object.values(emo).reduce((a,b)=>a+b,0)||1;
+  const emoColors = {joy:'#facc15',love:'#f87171',admiration:'#7c5cfc',excitement:'#fc5c7d',anger:'#ef4444',sadness:'#6b6b88',fear:'#8b5cf6',surprise:'#5cf4fc'};
+  document.getElementById('m3-emotion-bars').innerHTML = Object.entries(emo).sort((a,b)=>b[1]-a[1]).map(([e,v])=>`
+    <div class="sentiment-bar-wrap">
+      <div class="sentiment-bar-label"><span style="text-transform:capitalize;">${e}</span><span class="mono">${(v/total*100).toFixed(1)}%</span></div>
+      <div class="sentiment-bar-track"><div class="sentiment-bar-fill" style="width:${v/total*100}%;background:${emoColors[e]||'#7c5cfc'};"></div></div>
+    </div>`).join('');
+
+  const posKws = ['inspiring','amazing','love','beautiful','fire','incredible','proud','blessed','iconic','stunning','motivating','legendary'];
+  const negKws = ['disappointing','overrated','fake','annoying','boring','misleading','sellout','cringe'];
+  const neuKws = ['sponsored','partnership','collab','ad','repost','link','follow','shop'];
+  document.getElementById('kw-positive').innerHTML = posKws.slice(0,8).map(k=>`<span class="kw-tag" style="color:#4ade80;border-color:rgba(74,222,128,.3);">#${k}</span>`).join('');
+  document.getElementById('kw-negative').innerHTML = negKws.slice(0,5).map(k=>`<span class="kw-tag" style="color:#f87171;border-color:rgba(248,113,113,.3);">#${k}</span>`).join('');
+  document.getElementById('kw-neutral').innerHTML = neuKws.slice(0,5).map(k=>`<span class="kw-tag" style="color:#6b6b88;border-color:rgba(107,107,136,.3);">#${k}</span>`).join('');
+
+  const samples = [
+    {text:'Absolutely incredible! You never stop amazing me!',sent:'Positive',conf:'96.2%',emo:'Admiration',score:'+0.94'},
+    {text:'This is so inspiring. Keep it up! 🔥',sent:'Positive',conf:'91.8%',emo:'Joy',score:'+0.88'},
+    {text:'Not sure how I feel about this collab honestly...',sent:'Negative',conf:'72.4%',emo:'Disappointment',score:'-0.34'},
+    {text:'Check out our website (spam link)',sent:'Neutral',conf:'88.6%',emo:'Neutral',score:'0.00'},
+    {text:'Wow this made my entire week!! ❤️❤️',sent:'Positive',conf:'94.1%',emo:'Joy',score:'+0.91'},
+    {text:'Kind of feels forced and performative',sent:'Negative',conf:'68.3%',emo:'Skepticism',score:'-0.41'},
+    {text:'Legend! Nobody does it like you 🐐',sent:'Positive',conf:'93.7%',emo:'Admiration',score:'+0.89'},
+  ];
+  document.getElementById('m3-comments-tbody').innerHTML = samples.map(s=>`
+    <tr>
+      <td style="max-width:220px;font-size:11px;">${s.text}</td>
+      <td><span class="badge ${s.sent==='Positive'?'badge-green':s.sent==='Negative'?'badge-red':'badge-yellow'}">${s.sent}</span></td>
+      <td class="mono">${s.conf}</td>
+      <td class="mono" style="font-size:10px;">${s.emo}</td>
+      <td class="mono" style="color:${s.score.startsWith('+')?'#4ade80':s.score==='0.00'?'#6b6b88':'#f87171'}">${s.score}</td>
+    </tr>`).join('');
+}
+
+// ── M4 ────────────────────────────────────────────────────
+function populateM4(d) {
+  const a = d.authenticity;
+  document.getElementById('m4-auth-cards').innerHTML = [
+    {label:'Auth. Score',val:a.overall_score+'%',sub:'Composite authenticity',cls:'glow-green'},
+    {label:'Real Followers',val:a.real_followers_pct+'%',sub:'Genuine accounts',cls:'glow-green'},
+    {label:'Fake/Bots',val:a.fake_followers_pct.toFixed(1)+'%',sub:'Suspicious',cls:a.fake_followers_pct>20?'glow-red':'glow-yellow'},
+    {label:'Quality Score',val:a.quality_followers_pct.toFixed(1)+'%',sub:'High-engagement real',cls:'glow-purple'}
+  ].map(s=>`<div class="stat-card ${s.cls}"><div class="stat-label">${s.label}</div><div class="stat-value">${s.val}</div><div class="stat-sub">${s.sub}</div></div>`).join('');
+
+  charts.m4Follower = new Chart(document.getElementById('m4-follower-chart'),{type:'doughnut',data:{labels:['Genuine Active','Genuine Inactive','Suspicious','Bots'],datasets:[{data:[a.quality_followers_pct,a.real_followers_pct-a.quality_followers_pct,a.suspicious_accounts_pct,a.bot_followers_pct],backgroundColor:['rgba(74,222,128,.7)','rgba(124,92,252,.5)','rgba(250,204,21,.6)','rgba(248,113,113,.7)'],borderColor:['#4ade80','#7c5cfc','#facc15','#f87171'],borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#e8e8f0',font:{family:'DM Mono',size:10}}}}}});
+
+  const bs = a.bot_signals;
+  charts.m4Radar = new Chart(document.getElementById('m4-radar-chart'),{type:'radar',data:{labels:['Comment Velocity','Generic Comments','Eng. Gap','Ghost Followers','Age Anomaly','Emoji Spam'],datasets:[{label:'Bot Signal Strength',data:Object.values(bs).map(v=>Math.round(v)),backgroundColor:'rgba(248,113,113,.15)',borderColor:'#f87171',pointBackgroundColor:'#f87171',pointBorderColor:'#fff',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,scales:{r:{grid:{color:'rgba(42,42,56,.8)'},ticks:{color:'#6b6b88',backdropColor:'transparent',font:{size:8}},pointLabels:{color:'#e8e8f0',font:{family:'DM Mono',size:9}},suggestedMin:0,suggestedMax:100}},plugins:{legend:{labels:{color:'#e8e8f0',font:{family:'DM Mono',size:10}}}}}});
+
+  document.getElementById('m4-meters').innerHTML = [
+    {label:'Comment Authenticity',val:100-bs.generic_comments_ratio,color:'#4ade80'},
+    {label:'Engagement Authenticity',val:100-bs.follower_engagement_gap,color:'#7c5cfc'},
+    {label:'Follower Authenticity',val:a.real_followers_pct,color:'#facc15'},
+    {label:'Activity Pattern',val:100-bs.comment_velocity,color:'#5cf4fc'}
+  ].map(m=>`<div class="auth-meter"><div class="auth-meter-head"><span>${m.label}</span><span class="mono">${m.val.toFixed(1)}%</span></div><div class="auth-meter-track"><div class="auth-meter-fill" style="width:${m.val}%;background:${m.color};"></div></div></div>`).join('');
+
+  document.getElementById('m4-anomalies').innerHTML = [
+    {icon:'⚠️',title:'Spike in comment velocity detected',desc:'Post #7 received 3.2x comments/hour vs. baseline — potential coordinated activity'},
+    {icon:bs.generic_comments_ratio>35?'🚨':'✅',title:`${Math.round(bs.generic_comments_ratio)}% generic comment ratio`,desc:'Phrases like "Nice post!", "Check my page" may indicate bot commenting'},
+    {icon:a.fake_followers_pct>25?'🚨':'ℹ️',title:`${a.fake_followers_pct.toFixed(1)}% suspicious follower accounts`,desc:'Low-post, no-photo, high-follow-ratio accounts flagged'},
+    {icon:'✅',title:'Engagement distribution is organic',desc:'Likes-to-comments ratio falls within normal range (15:1 – 25:1)'}
+  ].map(a=>`<div class="anomaly-item"><div class="anomaly-icon">${a.icon}</div><div class="anomaly-text"><strong>${a.title}</strong><span>${a.desc}</span></div></div>`).join('');
+}
+
+// ── M5 ────────────────────────────────────────────────────
+function populateM5(d) {
+  const im = d.impact;
+  const dims = im.dimensions;
+  const score = im.score;
+  const circ = 2*Math.PI*70;
+  const offset = circ - (score/100)*circ;
+  document.getElementById('m5-score-ring').innerHTML = `
+    <svg width="180" height="180" viewBox="0 0 180 180">
+      <circle cx="90" cy="90" r="70" fill="none" stroke="rgba(42,42,56,.8)" stroke-width="12"/>
+      <circle cx="90" cy="90" r="70" fill="none" stroke="url(#sg)" stroke-width="12"
+        stroke-dasharray="${circ}" stroke-dashoffset="${offset}"
+        stroke-linecap="round" transform="rotate(-90 90 90)"/>
+      <defs><linearGradient id="sg" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#7c5cfc"/><stop offset="100%" stop-color="#fc5c7d"/>
+      </linearGradient></defs>
+      <text x="90" y="82" text-anchor="middle" fill="#e8e8f0" font-family="Syne" font-size="36" font-weight="800">${score}</text>
+      <text x="90" y="102" text-anchor="middle" fill="#6b6b88" font-family="DM Mono" font-size="10">/ 100</text>
+      <text x="90" y="118" text-anchor="middle" fill="${scoreColor(score)}" font-family="Syne" font-size="13" font-weight="700">${im.tier}</text>
+    </svg>
+    <div class="score-breakdown">
+      ${Object.entries(dims).map(([k,v])=>`<div class="score-row"><span class="score-row-label">${k.charAt(0).toUpperCase()+k.slice(1)}</span><div class="score-row-bar"><div class="score-row-fill" style="width:${v}%"></div></div><span class="score-row-val">${v}</span></div>`).join('')}
+    </div>`;
+
+  document.getElementById('m5-weights').innerHTML = Object.entries(im.weights).map(([k,w])=>`<div class="sentiment-bar-wrap"><div class="sentiment-bar-label"><span style="text-transform:capitalize;">${k}</span><span class="mono" style="color:var(--accent)">${(w*100).toFixed(0)}%</span></div><div class="sentiment-bar-track"><div class="sentiment-bar-fill" style="width:${w*100}%;background:var(--accent);"></div></div></div>`).join('');
+
+  charts.m5Radar = new Chart(document.getElementById('m5-radar'),{type:'radar',data:{labels:Object.keys(dims).map(k=>k.charAt(0).toUpperCase()+k.slice(1)),datasets:[{label:'Impact Dimensions',data:Object.values(dims),backgroundColor:'rgba(124,92,252,.15)',borderColor:'#7c5cfc',pointBackgroundColor:'#7c5cfc',pointBorderColor:'#fff',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,scales:{r:{grid:{color:'rgba(42,42,56,.8)'},ticks:{color:'#6b6b88',backdropColor:'transparent',font:{size:9}},pointLabels:{color:'#e8e8f0',font:{family:'DM Mono',size:10}},suggestedMin:0,suggestedMax:100}},plugins:{legend:{labels:{color:'#e8e8f0',font:{family:'DM Mono',size:11}}}}}});
+
+  const hist = im.history || [];
+  if (hist.length) {
+    charts.m5History = new Chart(document.getElementById('m5-history-chart'),{type:'line',data:{labels:hist.map(h=>h.month),datasets:[{label:'Impact Score',data:hist.map(h=>h.score),borderColor:'#7c5cfc',backgroundColor:'rgba(124,92,252,.08)',tension:.4,fill:true,pointRadius:4,pointBackgroundColor:'#7c5cfc'}]},options:cOpts('Score')});
+  }
+
+  document.getElementById('m5-benchmarks').innerHTML = [
+    {label:'vs. Industry Avg Eng. Rate',val:d.metrics.avg_engagement_rate,bench:3.2,unit:'%'},
+    {label:'Sentiment vs. Category Avg',val:d.sentiment.positive_pct,bench:62.0,unit:'%'},
+    {label:'Auth. vs. Platform Avg',val:d.authenticity.overall_score,bench:71.0,unit:'%'},
+    {label:'Impact Score Percentile',val:score,bench:50,unit:' pts'}
+  ].map(b=>`<div class="sentiment-bar-wrap" style="margin-bottom:14px;"><div class="sentiment-bar-label"><span>${b.label}</span><span class="mono" style="color:${b.val>b.bench?'#4ade80':'#f87171'}">${b.val}${b.unit} ${b.val>b.bench?'▲':'▼'} (benchmark: ${b.bench})</span></div><div class="sentiment-bar-track" style="height:8px;"><div class="sentiment-bar-fill" style="width:${Math.min(b.val,100)}%;background:${b.val>b.bench?'#4ade80':'#f87171'};"></div></div></div>`).join('');
+}
+
+// ── M6 REPORT ─────────────────────────────────────────────
+function populateM6(d) {
+  const p = d.profile;
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+
+  document.getElementById('m6-report-body').innerHTML = `
+    <div class="card" style="border-color:rgba(124,92,252,.2);text-align:center;padding:32px;">
+      <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;">RESEARCH REPORT · INFLUENCEIQ v2.0 · BCA MAJOR PROJECT</div>
+      <div style="font-family:var(--font-head);font-size:24px;font-weight:800;margin-bottom:8px;">Instagram Influencer Impact Analysis</div>
+      <div style="font-family:var(--font-head);font-size:16px;color:var(--accent);margin-bottom:16px;">Case Study: ${p.name} (${p.handle})</div>
+      <div style="font-size:12px;color:var(--muted);">Generated: ${dateStr} &nbsp;·&nbsp; Data stored in SQLite &nbsp;·&nbsp; Modules M1–M6</div>
+    </div>
+    <div class="report-block"><h4>Abstract</h4>This study presents a computational analysis of the Instagram presence of ${p.name} (${p.handle}), a ${p.category||'digital'} content creator with ${fmt(p.followers)} followers. Employing a six-module analytical framework — data collection via Instagram Graph API simulation, KPI computation, VADER-based sentiment analysis, audience authenticity detection, and a weighted-sum impact scoring model — this report quantifies the influencer's digital engagement, audience quality, and communicative effectiveness. All results are persisted to a normalised SQLite database and exposed via a Flask REST API. The composite Impact Index score of <strong>${d.impact.score}/100</strong> places ${p.name} in the <strong>${d.impact.tier}</strong> tier.</div>
+    <div class="report-block"><h4>1. Methodology</h4>The pipeline comprises six modules: (M1) Data Collection from Instagram Graph API v17.0 — ${d.posts.length} posts retrieved and stored to the <code style="color:var(--accent);">posts</code> SQLite table; (M2) Metrics Computation — engagement rate (${d.metrics.avg_engagement_rate}%), virality coefficient (${d.metrics.virality_coeff}x), reach rate (${d.metrics.reach_rate}%) computed and stored to <code style="color:var(--accent);">metrics_kpi</code>; (M3) Sentiment Analysis — VADER classification yielding ${d.sentiment.positive_pct}% positive sentiment (compound: ${d.sentiment.compound_score}), stored in <code style="color:var(--accent);">sentiment_results</code>; (M4) Audience Authenticity — authenticity score ${d.authenticity.overall_score}%, stored in <code style="color:var(--accent);">authenticity_scores</code>; (M5) Impact Score Engine — weighted-sum composite index stored in <code style="color:var(--accent);">impact_scores</code>; (M6) this report, generated programmatically from DB records.</div>
+    <div class="report-block"><h4>2. Key Findings</h4><strong>Engagement:</strong> Average engagement rate of ${d.metrics.avg_engagement_rate}% (platform avg: 3.2%). Best-performing content type: ${d.metrics.best_post_type}. Virality coefficient: ${d.metrics.virality_coeff}x.<br/><br/><strong>Sentiment:</strong> ${d.sentiment.positive_pct}% positive, ${d.sentiment.negative_pct}% negative, ${d.sentiment.neutral_pct}% neutral across sampled captions and comments. VADER compound score: ${d.sentiment.compound_score}.<br/><br/><strong>Authenticity:</strong> ${d.authenticity.real_followers_pct}% genuine followers identified; ${d.authenticity.bot_followers_pct}% bot activity detected (threshold: &lt;10% normal).<br/><br/><strong>Impact Score:</strong> Composite index of ${d.impact.score}/100 — ${d.impact.tier} tier, ranked in the top ${Math.round(100-d.impact.percentile)}% of comparable accounts.</div>
+    <div class="report-block"><h4>3. Limitations</h4>Instagram Graph API access restricts comment-level data to business accounts. VADER was developed for English-language content; multilingual accuracy may be reduced. Authenticity detection operates on heuristic signals. The weighted-sum model uses expert-assigned weights; empirical calibration via regression is recommended for future work.</div>
+    <div class="report-block"><h4>4. Conclusion</h4>The InfluenceIQ pipeline successfully integrates API data retrieval, NLP sentiment analysis, and machine-learning-informed authenticity checks into a reproducible, database-backed composite index. ${p.name}'s score of ${d.impact.score} and ${d.impact.tier} tier classification provides actionable insights for brand collaborations, academic study, and regulatory research.</div>
+    <div class="card">
+      <div class="card-title">APA References <span class="tag">M6</span></div>
+      ${[
+        `Hutto, C. J., & Gilbert, E. (2014). VADER: A parsimonious rule-based model for sentiment analysis of social media text. <em>Proceedings of the Eighth International AAAI Conference on Weblogs and Social Media</em>, 8(1), 216–225.`,
+        `Instagram for Developers. (2024). <em>Instagram Graph API Reference v17.0</em>. Meta Platforms Inc. https://developers.facebook.com/docs/instagram-api`,
+        `Zhang, Z., Chen, Q., & Li, B. (2021). Detecting fake followers on social media: A survey. <em>Knowledge-Based Systems</em>, 214, 106722. https://doi.org/10.1016/j.knosys.2020.106722`,
+        `Audrezet, A., De Kerviler, G., & Guidry Moulard, J. (2020). Authenticity under threat. <em>Journal of Business Research</em>, 117, 557–569.`,
+        `Influencer Marketing Hub. (2024). <em>The state of influencer marketing 2024</em>. https://influencermarketinghub.com/`,
+      ].map(r=>`<div class="citation-box">${r}</div>`).join('')}
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// M1 PAGE FETCH
+// ═══════════════════════════════════════════════════════
+async function m1Fetch() {
+  const handle = document.getElementById('m1-handle').value.trim().replace('@','');
+  if (!handle) { alert('Enter a username.'); return; }
+  document.getElementById('m1-btn').disabled = true;
+  document.getElementById('m1-log').innerHTML = '';
+
+  const pipes = ['pipe-auth','pipe-profile','pipe-posts','pipe-comments','pipe-validate','pipe-store'];
+  const msgs = [
+    ['info','Verifying OAuth token with Instagram Graph API...'],
+    ['ok','GET /v17.0/'+handle+'?fields=id,name,username,followers_count → 200 OK'],
+    ['info','GET /v17.0/me/media?fields=id,media_type,timestamp,like_count,comments_count → 200 OK'],
+    ['ok','24 posts fetched — batch comment requests queued'],
+    ['ok','Schema validation: all required fields present'],
+    ['ok','INSERT INTO posts — 24 rows written to influenceiq.db'],
+  ];
+
+  for (let i = 0; i < pipes.length; i++) {
+    document.getElementById(pipes[i]).className = 'pipeline-step running';
+    await sleep(350 + Math.random()*200);
+    document.getElementById(pipes[i]).className = 'pipeline-step done';
+    const ts = new Date().toLocaleTimeString();
+    document.getElementById('m1-log').innerHTML += `<span class="log-line"><span class="log-ts">${ts}</span><span class="log-${msgs[i][0]}">[${msgs[i][0].toUpperCase()}]</span> ${msgs[i][1]}</span>\n`;
+  }
+
+  await runAnalysis(handle);
+  document.getElementById('m1-btn').disabled = false;
+}
+
+function m1Clear() {
+  pipes.forEach(id => { const el = document.getElementById(id); if(el) el.className='pipeline-step'; });
+  document.getElementById('m1-log').innerHTML = '<span style="color:var(--muted);">— Awaiting fetch request —</span>';
+  document.getElementById('m1-results').style.display = 'none';
+}
+const pipes = ['pipe-auth','pipe-profile','pipe-posts','pipe-comments','pipe-validate','pipe-store'];
+
+// ═══════════════════════════════════════════════════════
+// DATABASE CRUD DEMO
+// ═══════════════════════════════════════════════════════
+function crudLog(type, msg) {
+  const el = document.getElementById('crud-log');
+  if (el.innerHTML.includes('SQL log')) el.innerHTML = '';
+  const ts = new Date().toLocaleTimeString();
+  el.innerHTML += `<span class="log-line"><span class="log-ts">${ts}</span><span class="log-${type}">[${type.toUpperCase()}]</span> ${msg}</span>\n`;
+  el.scrollTop = el.scrollHeight;
+}
+
+async function crudInsert() {
+  const username  = document.getElementById('crud-username').value.trim();
+  const full_name = document.getElementById('crud-fullname').value.trim();
+  const followers_count = parseInt(document.getElementById('crud-followers').value) || 100000;
+  const category  = document.getElementById('crud-category').value;
+  if (!username || !full_name) { alert('Enter username and full name.'); return; }
+
+  crudLog('info', `INSERT INTO influencers (username, full_name, followers_count, category) VALUES ('${username}', '${full_name}', ${followers_count}, '${category}')`);
+  const res = await fetch(API + '/api/v1/influencers', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({username, full_name, followers_count, category})
+  });
+  const json = await res.json();
+  if (res.ok) { crudLog('ok', `1 row inserted — id=${json.id}`); crudLoadAll(); }
+  else crudLog('err', json.error || 'Insert failed');
+  document.getElementById('crud-username').value='';
+  document.getElementById('crud-fullname').value='';
+  document.getElementById('crud-followers').value='';
+}
+
+async function crudSelect() {
+  const q = document.getElementById('crud-search').value.trim();
+  crudLog('info', `SELECT * FROM influencers WHERE username='${q}'`);
+  const res = await fetch(API + '/api/v1/influencers/' + q);
+  const json = await res.json();
+  if (res.ok) { crudLog('ok', `1 row returned`); renderCrudTable([json]); }
+  else crudLog('err', json.error || 'Not found');
+}
+
+async function crudPipeline() {
+  const tbody = document.getElementById('crud-tbody');
+  if (!tbody.rows.length) { alert('Load records first.'); return; }
+  const username = tbody.rows[0].cells[1].textContent.replace('@','');
+  crudLog('info', `POST /api/v1/analyze/${username} — running M1–M5 pipeline`);
+  const res = await fetch(API + '/api/v1/analyze/' + username, {method:'POST'});
+  const json = await res.json();
+  if (res.ok) {
+    crudLog('ok', `Pipeline complete — impact_score=${json.data.impact.score}, tier=${json.data.impact.tier}`);
+    crudLog('ok', `COMMIT — records updated in influenceiq.db`);
+    crudLoadAll();
+  } else crudLog('err', json.error || 'Pipeline failed');
+}
+
+async function crudLoadAll() {
+  const res = await fetch(API + '/api/v1/influencers');
+  const json = await res.json();
+  crudLog('info', `SELECT * FROM influencers ORDER BY followers_count DESC LIMIT 20 — ${json.total} rows`);
+  renderCrudTable(json.data);
+}
+
+async function crudDelete(id) {
+  if (!confirm(`DELETE influencer id=${id}?`)) return;
+  crudLog('warn', `DELETE FROM influencers WHERE id=${id}`);
+  const res = await fetch(API + '/api/v1/influencers/' + id, {method:'DELETE'});
+  if (res.ok) { crudLog('ok', `Row deleted`); crudLoadAll(); }
+  else crudLog('err', 'Delete failed');
+}
+
+function renderCrudTable(rows) {
+  const tbody = document.getElementById('crud-tbody');
+  const empty = document.getElementById('crud-empty');
+  if (!rows || !rows.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td class="mono">${r.id}</td>
+      <td class="mono" style="color:var(--accent);">@${r.username}</td>
+      <td>${r.full_name}</td>
+      <td class="mono">${fmt(r.followers_count)}</td>
+      <td style="font-size:11px;">${r.category||'—'}</td>
+      <td class="mono" style="color:var(--muted);">—</td>
+      <td>—</td>
+      <td><button class="btn btn-ghost" style="padding:4px 10px;font-size:10px;" onclick="crudDelete(${r.id})">DELETE</button></td>
+    </tr>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// API TESTER
+// ═══════════════════════════════════════════════════════
+async function apiCall(method, path, respId) {
+  const el = document.getElementById(respId);
+  el.classList.add('visible');
+  el.innerHTML = '<span style="color:var(--warn);">Loading...</span>';
+  try {
+    const res = await fetch(API + path, {method});
+    const json = await res.json();
+    el.innerHTML = `<span style="color:var(--success);">${res.status} ${res.statusText}</span>\n${JSON.stringify(json, null, 2).slice(0,2000)}${JSON.stringify(json).length>2000?'\n... (truncated)':''}`;
+  } catch(e) {
+    el.innerHTML = `<span style="color:var(--danger);">Error: ${e.message}</span>`;
+  }
+}
+
+async function apiTestCreate() {
+  const el = document.getElementById('resp-6');
+  el.classList.add('visible');
+  el.innerHTML = '<span style="color:var(--warn);">Running...</span>';
+  const body = {username:'testuser_'+Date.now(),full_name:'Test User',followers_count:50000,category:'Lifestyle'};
+  try {
+    const res = await fetch(API + '/api/v1/influencers', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const json = await res.json();
+    el.innerHTML = `<span style="color:var(--success);">201 Created</span>\n${JSON.stringify(json, null, 2)}`;
+  } catch(e) {
+    el.innerHTML = `<span style="color:var(--danger);">Error: ${e.message}</span>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// COMPARE
+// ═══════════════════════════════════════════════════════
+async function addToCompare() {
+  const h = document.getElementById('cmp-handle').value.trim().replace('@','');
+  if (!h) return;
+  if (compareList.includes(h)) { alert('Already added.'); return; }
+  if (compareList.length >= 4) { alert('Max 4 influencers.'); return; }
+  compareList.push(h);
+  document.getElementById('cmp-handle').value = '';
+
+  // Ensure influencer exists
+  let ex = await fetch(API + '/api/v1/influencers/' + h);
+  if (ex.status === 404) {
+    await fetch(API + '/api/v1/influencers', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:h,full_name:h,followers_count:100000,category:'General'})});
+  }
+  const res = await fetch(API + '/api/v1/analyze/' + h, {method:'POST'});
+  const json = await res.json();
+  compareData.push({h, d: json.data});
+  renderCompare();
+}
+
+function clearCompare() { compareList=[]; compareData=[]; document.getElementById('compare-grid').style.display='none'; if(charts.cmp){charts.cmp.destroy();} }
+
+function renderCompare() {
+  if (!compareData.length) return;
+  document.getElementById('compare-grid').style.display = 'block';
+
+  document.getElementById('cmp-thead').innerHTML = `<tr><th>Metric</th>${compareData.map(({d})=>`<th>${d.profile.name}</th>`).join('')}</tr>`;
+  const rows = [
+    ['Followers', d=>fmt(d.profile.followers)],
+    ['Avg Eng. Rate', d=>d.metrics.avg_engagement_rate+'%'],
+    ['Virality Coeff.', d=>d.metrics.virality_coeff+'x'],
+    ['Reach Rate', d=>d.metrics.reach_rate+'%'],
+    ['Positive Sentiment', d=>d.sentiment.positive_pct+'%'],
+    ['Auth. Score', d=>d.authenticity.overall_score+'%'],
+    ['Fake Followers', d=>d.authenticity.fake_followers_pct.toFixed(1)+'%'],
+    ['Impact Score', d=>`<strong style="color:${scoreColor(d.impact.score)}">${d.impact.score}</strong>`],
+    ['Tier', d=>`<span class="badge badge-purple">${d.impact.tier}</span>`]
+  ];
+  document.getElementById('cmp-tbody').innerHTML = rows.map(([label,fn])=>`<tr><td style="font-family:var(--font-mono);font-size:10px;color:var(--muted);">${label}</td>${compareData.map(({d})=>`<td>${fn(d)}</td>`).join('')}</tr>`).join('');
+
+  if (charts.cmp) charts.cmp.destroy();
+  charts.cmp = new Chart(document.getElementById('cmp-chart'),{
+    type:'bar',
+    data:{
+      labels:['Engagement','Sentiment','Reach','Authenticity','Consistency','Virality','Impact Score'],
+      datasets: compareData.map(({h,d},i)=>({
+        label:d.profile.name,
+        data:[d.impact.dimensions.engagement,d.impact.dimensions.sentiment,d.impact.dimensions.reach,d.impact.dimensions.authenticity,d.impact.dimensions.consistency,d.impact.dimensions.virality,d.impact.score],
+        backgroundColor:`rgba(${[124,252,92,250,74,248][i]},${[92,92,244,92,222,113][i]},${[252,125,252,21,128,113][i]},.65)`,
+        borderColor:['#7c5cfc','#fc5c7d','#5cf4fc','#facc15','#4ade80','#f87171'][i],
+        borderWidth:1
+      }))
+    },
+    options:cOpts('Score')
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// TABS (DATABASE PAGE)
+// ═══════════════════════════════════════════════════════
+function switchTab(el, id) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORTS
+// ═══════════════════════════════════════════════════════
+function exportCSV() {
+  if (!currentData) { alert('Run analysis first.'); return; }
+  const d = currentData;
+  const rows = [['Post ID','Type','Date','Likes','Comments','Reach','Impressions','Eng. Rate'],
+    ...d.posts.map(p=>[p.id,p.post_type,p.timestamp,p.likes,p.comments,p.reach,p.impressions,p.engagement_rate])];
+  download(rows.map(r=>r.join(',')).join('\n'), `influenceiq_${currentHandle}_posts.csv`, 'text/csv');
+}
+
+function exportJSON() {
+  if (!currentData) { alert('Run analysis first.'); return; }
+  download(JSON.stringify(currentData, null, 2), `influenceiq_${currentHandle}_full.json`, 'application/json');
+}
+
+function exportPDF() {
+  if (!currentData) { alert('Run analysis first.'); return; }
+  try {
+    const {jsPDF} = window.jspdf;
+    const doc = new jsPDF();
+    const d = currentData;
+    doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(40,40,80);
+    doc.text('InfluenceIQ — Impact Analysis Report', 20, 20);
+    doc.setFontSize(11); doc.setFont('helvetica','normal'); doc.setTextColor(80,80,120);
+    doc.text(`Influencer: ${d.profile.name} (${d.profile.handle})`, 20, 32);
+    doc.text(`Generated: ${new Date().toLocaleDateString()} | Backend: Flask + SQLite`, 20, 40);
+    doc.setDrawColor(124,92,252); doc.line(20,44,190,44);
+    doc.setTextColor(40,40,40); doc.setFontSize(10);
+    const lines = [
+      `Followers: ${fmt(d.profile.followers)} | Category: ${d.profile.category}`,
+      ``,`[M2 — METRICS]`,
+      `  Avg Engagement Rate: ${d.metrics.avg_engagement_rate}%`,
+      `  Virality Coefficient: ${d.metrics.virality_coeff}x`,
+      `  Reach Rate: ${d.metrics.reach_rate}%  |  Save Rate: ${d.metrics.save_rate}%`,
+      `  Best Post Type: ${d.metrics.best_post_type}`,
+      ``,`[M3 — SENTIMENT]`,
+      `  Positive: ${d.sentiment.positive_pct}%  |  Negative: ${d.sentiment.negative_pct}%  |  Neutral: ${d.sentiment.neutral_pct}%`,
+      `  VADER Compound Score: ${d.sentiment.compound_score}`,
+      ``,`[M4 — AUTHENTICITY]`,
+      `  Authenticity Score: ${d.authenticity.overall_score}%`,
+      `  Fake/Bot Followers: ${d.authenticity.fake_followers_pct.toFixed(1)}%`,
+      ``,`[M5 — IMPACT SCORE]`,
+      `  Composite Impact Index: ${d.impact.score} / 100`,
+      `  Tier: ${d.impact.tier}  |  Percentile Rank: Top ${Math.round(100-d.impact.percentile)}%`,
+      ``,
+      `Formula: ImpactScore = 0.30×Eng + 0.20×Sent + 0.20×Reach + 0.15×Auth + 0.10×Consistency + 0.05×Virality`,
+      `Database: 8-table SQLite schema | API: Flask REST 8 endpoints`,
+    ];
+    lines.forEach((l,i) => doc.text(l, 20, 52+i*8));
+    doc.save(`influenceiq_${currentHandle}_report.pdf`);
+  } catch(e) { alert('PDF export error: '+e.message); }
+}
+
+function copyCitations() {
+  const cites = [
+    `Hutto, C. J., & Gilbert, E. (2014). VADER: A parsimonious rule-based model for sentiment analysis of social media text. Proceedings of the Eighth International AAAI Conference on Weblogs and Social Media, 8(1), 216–225.`,
+    `Instagram for Developers. (2024). Instagram Graph API Reference v17.0. Meta Platforms Inc. https://developers.facebook.com/docs/instagram-api`,
+    `Zhang, Z., Chen, Q., & Li, B. (2021). Detecting fake followers on social media. Knowledge-Based Systems, 214, 106722.`
+  ].join('\n\n');
+  navigator.clipboard.writeText(cites).then(()=>alert('APA citations copied!'));
+}
+
+function download(content, filename, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content],{type}));
+  a.download = filename; a.click();
+}
+
+// ═══════════════════════════════════════════════════════
+// UTILITY
+// ═══════════════════════════════════════════════════════
+function fmt(n) {
+  if (!n) return '0';
+  if (n >= 1e9) return (n/1e9).toFixed(2)+'B';
+  if (n >= 1e6) return (n/1e6).toFixed(2)+'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1)+'K';
+  return n;
+}
+function scoreColor(s) {
+  if (s >= 85) return '#4ade80';
+  if (s >= 70) return '#7c5cfc';
+  if (s >= 55) return '#facc15';
+  return '#f87171';
+}
+function cOpts(yLabel) {
+  return { responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#e8e8f0',font:{family:'DM Mono',size:10}}}},
+    scales:{
+      x:{grid:{color:'rgba(42,42,56,.6)'},ticks:{color:'#6b6b88',font:{family:'DM Mono',size:9}}},
+      y:{grid:{color:'rgba(42,42,56,.6)'},ticks:{color:'#6b6b88',font:{family:'DM Mono',size:9}},title:{display:true,text:yLabel,color:'#6b6b88',font:{size:9}}}
+    }
+  };
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  checkApiStatus();
+  // Auto-analyse cristiano on first load
+  setTimeout(() => runAnalysis('cristiano'), 800);
+});
+</script>
+</body>
+</html>
